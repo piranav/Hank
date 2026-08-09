@@ -42,7 +42,10 @@ final class SnippetCommandExecutor: CommandExecutor {
     switch action.id {
     case SnippetActionID.paste, SnippetActionID.copy:
       let template = try SnippetTemplateParser.parse(snippet.body)
-      let arguments = collectArguments(template.requiresArguments)
+      let arguments = collectArguments(
+        template.requiresArguments,
+        defaults: template.argumentDefaults
+      )
       guard template.requiresArguments.isEmpty || arguments != nil else { return .keepOpen }
       let selection = template.requiresSelection ? try await selectedText() : nil
       let rendered = try await renderer.render(
@@ -81,7 +84,10 @@ final class SnippetCommandExecutor: CommandExecutor {
     }
   }
 
-  private func collectArguments(_ names: [String]) -> [String: String]? {
+  private func collectArguments(
+    _ names: [String],
+    defaults: [String: String]
+  ) -> [String: String]? {
     guard !names.isEmpty else { return [:] }
     let alert = NSAlert()
     alert.messageText = "Fill Snippet Arguments"
@@ -97,6 +103,7 @@ final class SnippetCommandExecutor: CommandExecutor {
       let label = NSTextField(labelWithString: name)
       label.frame.size.width = 110
       let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+      field.stringValue = defaults[name] ?? ""
       row.addArrangedSubview(label)
       row.addArrangedSubview(field)
       stack.addArrangedSubview(row)

@@ -170,7 +170,7 @@ public actor OpenAIResponsesProvider: AIProvider {
 
 public actor OpenAICompatibleProvider: AIProvider {
   public nonisolated let id: AIProviderID
-  public nonisolated let kind: AIProviderKind = .openAICompatible
+  public nonisolated let kind: AIProviderKind
   private let configuration: AIProviderConfiguration
   private let transport: any AIHTTPTransport
 
@@ -178,12 +178,13 @@ public actor OpenAICompatibleProvider: AIProvider {
     configuration: AIProviderConfiguration,
     transport: any AIHTTPTransport = URLSessionAITransport()
   ) throws {
-    guard configuration.kind == .openAICompatible else {
+    guard configuration.kind == .openAICompatible || configuration.kind == .openAI else {
       throw AIProviderError.invalidConfiguration("This adapter requires an OpenAI-compatible provider.")
     }
     _ = try AIEndpointPolicy.validate(configuration)
     self.configuration = configuration
     id = configuration.id
+    kind = configuration.kind
     self.transport = transport
   }
 
@@ -265,6 +266,14 @@ public actor OpenAICompatibleProvider: AIProvider {
   private func headers(key: String, credential: AIProviderCredential) -> [String: String] {
     var headers = ProviderSupport.secretHeaders(configuration: configuration, credential: credential)
     headers["Authorization"] = "Bearer \(key)"
+    if configuration.kind == .openAI {
+      if let organizationID = configuration.organizationID, !organizationID.isEmpty {
+        headers["OpenAI-Organization"] = organizationID
+      }
+      if let projectID = configuration.projectID, !projectID.isEmpty {
+        headers["OpenAI-Project"] = projectID
+      }
+    }
     return headers
   }
 

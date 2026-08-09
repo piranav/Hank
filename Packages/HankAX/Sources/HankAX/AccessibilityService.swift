@@ -26,6 +26,40 @@ public actor AccessibilityService {
     return SelectionCapture(text: text, method: .accessibility, target: target)
   }
 
+  /// Collapses the focused control's selection at its trailing edge. The
+  /// caller can then paste to implement an append operation without reading
+  /// or persisting the surrounding document contents.
+  public func moveCaretAfterSelection(target: AXTarget) throws {
+    try requireTrust()
+    let application = AXUIElementCreateApplication(pid_t(target.processIdentifier))
+    AXUIElementSetMessagingTimeout(application, 0.75)
+    guard let element: AXUIElement = attribute(
+      application, kAXFocusedUIElementAttribute, as: AXUIElement.self)
+    else { throw AXFailure.noFocusedElement }
+    var rawValue: CFTypeRef?
+    let copyResult = AXUIElementCopyAttributeValue(
+      element, kAXSelectedTextRangeAttribute as CFString, &rawValue)
+    guard copyResult == .success, let rawValue,
+      CFGetTypeID(rawValue) == AXValueGetTypeID()
+    else { throw AXFailure.unsupported("moving the caret after the selected text") }
+    let rangeValue = unsafeDowncast(rawValue, to: AXValue.self)
+    var range = CFRange()
+    guard AXValueGetValue(rangeValue, .cfRange, &range) else {
+      throw AXFailure.staleElement
+    }
+    range.location += range.length
+    range.length = 0
+    guard let collapsed = AXValueCreate(.cfRange, &range) else {
+      throw AXFailure.cannotComplete("moving the caret")
+    }
+    try set(
+      element,
+      attribute: kAXSelectedTextRangeAttribute,
+      value: collapsed,
+      operation: "moving the caret after the selected text"
+    )
+  }
+
   public func performWindowOperation(
     _ operation: WindowOperation,
     target: AXTarget,

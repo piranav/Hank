@@ -1,8 +1,11 @@
 .DS_Store
+*.trace
+Performance Traces/
 .build/
 .swiftpm/
 DerivedData/
 build/
+Release Artifacts/
 *.xcuserstate
 *.profraw
 xcuserdata/

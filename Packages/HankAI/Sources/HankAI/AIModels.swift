@@ -32,6 +32,40 @@ public enum AIProviderKind: String, CaseIterable, Codable, Sendable {
   }
 }
 
+public enum AIAPIStyle: String, CaseIterable, Hashable, Codable, Sendable {
+  case automatic
+  case responses
+  case chatCompletions
+}
+
+public enum AIProxyKind: String, CaseIterable, Hashable, Codable, Sendable {
+  case http
+  case https
+  case socks5
+}
+
+public struct AIProxyConfiguration: Hashable, Codable, Sendable {
+  public var isEnabled: Bool
+  public var kind: AIProxyKind
+  public var host: String
+  public var port: Int
+  public var username: String?
+
+  public init(
+    isEnabled: Bool = false,
+    kind: AIProxyKind = .https,
+    host: String,
+    port: Int,
+    username: String? = nil
+  ) {
+    self.isEnabled = isEnabled
+    self.kind = kind
+    self.host = host
+    self.port = port
+    self.username = username
+  }
+}
+
 public struct AIProviderConfiguration: Identifiable, Hashable, Codable, Sendable {
   public let id: AIProviderID
   public var kind: AIProviderKind
@@ -44,6 +78,9 @@ public struct AIProviderConfiguration: Identifiable, Hashable, Codable, Sendable
   public var secretHeaderNames: [String]
   public var requestTimeoutSeconds: Double
   public var allowsInsecureHTTP: Bool
+  public var apiStyle: AIAPIStyle
+  public var nonSecretHeaders: [String: String]
+  public var proxy: AIProxyConfiguration?
 
   public init(
     id: AIProviderID,
@@ -56,7 +93,10 @@ public struct AIProviderConfiguration: Identifiable, Hashable, Codable, Sendable
     projectID: String? = nil,
     secretHeaderNames: [String] = [],
     requestTimeoutSeconds: Double = 60,
-    allowsInsecureHTTP: Bool = false
+    allowsInsecureHTTP: Bool = false,
+    apiStyle: AIAPIStyle = .automatic,
+    nonSecretHeaders: [String: String] = [:],
+    proxy: AIProxyConfiguration? = nil
   ) {
     self.id = id
     self.kind = kind
@@ -69,6 +109,9 @@ public struct AIProviderConfiguration: Identifiable, Hashable, Codable, Sendable
     self.secretHeaderNames = secretHeaderNames
     self.requestTimeoutSeconds = requestTimeoutSeconds
     self.allowsInsecureHTTP = allowsInsecureHTTP
+    self.apiStyle = apiStyle
+    self.nonSecretHeaders = nonSecretHeaders
+    self.proxy = proxy
   }
 }
 
@@ -90,6 +133,7 @@ public struct AIModelDescriptor: Identifiable, Hashable, Codable, Sendable {
   public let maximumOutputTokens: Int?
   public let inputPricePerMillionTokens: Decimal?
   public let outputPricePerMillionTokens: Decimal?
+  public let pricingAsOf: Date?
 
   public init(
     id: AIModelID,
@@ -99,7 +143,8 @@ public struct AIModelDescriptor: Identifiable, Hashable, Codable, Sendable {
     contextWindow: Int? = nil,
     maximumOutputTokens: Int? = nil,
     inputPricePerMillionTokens: Decimal? = nil,
-    outputPricePerMillionTokens: Decimal? = nil
+    outputPricePerMillionTokens: Decimal? = nil,
+    pricingAsOf: Date? = nil
   ) {
     self.id = id
     self.providerID = providerID
@@ -109,6 +154,7 @@ public struct AIModelDescriptor: Identifiable, Hashable, Codable, Sendable {
     self.maximumOutputTokens = maximumOutputTokens
     self.inputPricePerMillionTokens = inputPricePerMillionTokens
     self.outputPricePerMillionTokens = outputPricePerMillionTokens
+    self.pricingAsOf = pricingAsOf
   }
 }
 
@@ -308,9 +354,15 @@ public enum AIProviderAvailability: Hashable, Sendable {
 public struct AIProviderCredential: Sendable {
   public let apiKey: String?
   public let secretHeaders: [String: String]
+  public let proxyPassword: String?
 
-  public init(apiKey: String? = nil, secretHeaders: [String: String] = [:]) {
+  public init(
+    apiKey: String? = nil,
+    secretHeaders: [String: String] = [:],
+    proxyPassword: String? = nil
+  ) {
     self.apiKey = apiKey
     self.secretHeaders = secretHeaders
+    self.proxyPassword = proxyPassword
   }
 }

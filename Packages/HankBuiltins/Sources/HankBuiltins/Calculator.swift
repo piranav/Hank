@@ -54,6 +54,12 @@ public actor CalculatorEngine {
     if let baseResult = try BaseExpression.evaluate(expression, variables: variables) {
       return baseResult
     }
+    if let contextualPercentage = try Self.contextualPercentage(
+      expression,
+      variables: variables
+    ) {
+      return contextualPercentage
+    }
     if let conversion = UnitConversion.parse(expression) {
       if conversion.isCurrency {
         guard let currencyRates else { throw CalculatorError.currencyRatesUnavailable }
@@ -99,6 +105,20 @@ public actor CalculatorEngine {
     return try parser.parse()
   }
 
+  private static func contextualPercentage(
+    _ source: String,
+    variables: [String: Double]
+  ) throws -> CalculatorEvaluation? {
+    guard
+      let match = source.wholeMatch(
+        of: /\s*(.+)\s+([+-])\s+(.+)%\s*/)
+    else { return nil }
+    let base = try parseScalar(String(match.1), variables: variables)
+    let percentage = try parseScalar(String(match.3), variables: variables) / 100
+    let value = match.2 == "+" ? base + base * percentage : base - base * percentage
+    return CalculatorEvaluation(expression: source, value: value, displayValue: format(value))
+  }
+
   public nonisolated static func format(_ value: Double) -> String {
     guard value.isFinite else { return String(value) }
     if value.rounded() == value, abs(value) < 9_007_199_254_740_992 {
@@ -113,7 +133,7 @@ public actor CalculatorEngine {
 private enum CalculatorToken: Equatable {
   case number(Double)
   case identifier(String)
-  case plus, minus, multiply, divide, power, percent, factorial
+  case plus, minus, multiply, divide, modulo, power, percent, factorial
   case leftParen, rightParen, comma, end
 }
 
@@ -138,7 +158,8 @@ private struct CalculatorLexer {
         continue
       }
       if character.isLetter || character == "_" {
-        tokens.append(.identifier(readIdentifier().lowercased()))
+        let identifier = readIdentifier().lowercased()
+        tokens.append(identifier == "mod" ? .modulo : .identifier(identifier))
         continue
       }
       index += 1
@@ -284,7 +305,7 @@ private struct PrattParser {
       let binding: (left: Int, right: Int)
       switch current {
       case .plus, .minus: binding = (10, 11)
-      case .multiply, .divide: binding = (20, 21)
+      case .multiply, .divide, .modulo: binding = (20, 21)
       case .power: binding = (40, 39)
       default: return left
       }
@@ -298,6 +319,9 @@ private struct PrattParser {
       case .divide:
         guard right != 0 else { throw CalculatorError.divisionByZero }
         left /= right
+      case .modulo:
+        guard right != 0 else { throw CalculatorError.divisionByZero }
+        left.formTruncatingRemainder(dividingBy: right)
       case .power: left = Foundation.pow(left, right)
       default: break
       }
@@ -373,7 +397,8 @@ struct ParsedConversion: Sendable {
 
 private enum UnitConversion {
   private enum Dimension {
-    case length, mass, duration, data, temperature
+    case length, area, volume, mass, speed, duration, information
+    case temperature, pressure, power, energy
   }
 
   private static let factors: [String: (Dimension, Double)] = [
@@ -382,25 +407,51 @@ private enum UnitConversion {
     "in": (.length, 0.0254), "inch": (.length, 0.0254), "inches": (.length, 0.0254),
     "ft": (.length, 0.3048), "feet": (.length, 0.3048), "yd": (.length, 0.9144),
     "mi": (.length, 1_609.344), "mile": (.length, 1_609.344),
+    "sqm": (.area, 1), "m2": (.area, 1), "sqmeter": (.area, 1),
+    "sqkm": (.area, 1_000_000), "km2": (.area, 1_000_000),
+    "sqcm": (.area, 0.0001), "cm2": (.area, 0.0001),
+    "sqft": (.area, 0.092_903_04), "ft2": (.area, 0.092_903_04),
+    "sqin": (.area, 0.000_645_16), "in2": (.area, 0.000_645_16),
+    "acre": (.area, 4_046.856_422_4), "hectare": (.area, 10_000),
+    "l": (.volume, 1), "liter": (.volume, 1), "liters": (.volume, 1),
+    "ml": (.volume, 0.001), "cl": (.volume, 0.01),
+    "m3": (.volume, 1_000), "cubicmeter": (.volume, 1_000),
+    "gal": (.volume, 3.785_411_784), "gallon": (.volume, 3.785_411_784),
+    "qt": (.volume, 0.946_352_946), "pint": (.volume, 0.473_176_473),
     "g": (.mass, 1), "kg": (.mass, 1_000), "lb": (.mass, 453.59237),
-    "oz": (.mass, 28.349_523_125),
+    "oz": (.mass, 28.349_523_125), "tonne": (.mass, 1_000_000),
+    "mps": (.speed, 1), "kmh": (.speed, 0.277_777_777_8),
+    "kph": (.speed, 0.277_777_777_8), "mph": (.speed, 0.44704),
+    "knot": (.speed, 0.514_444), "knots": (.speed, 0.514_444),
     "s": (.duration, 1), "sec": (.duration, 1), "min": (.duration, 60),
     "h": (.duration, 3_600), "hr": (.duration, 3_600), "day": (.duration, 86_400),
-    "b": (.data, 1), "kb": (.data, 1_000), "mb": (.data, 1_000_000),
-    "gb": (.data, 1_000_000_000), "kib": (.data, 1_024), "mib": (.data, 1_048_576),
-    "gib": (.data, 1_073_741_824),
+    "week": (.duration, 604_800), "weeks": (.duration, 604_800),
+    "bit": (.information, 0.125), "bits": (.information, 0.125),
+    "byte": (.information, 1), "bytes": (.information, 1), "b": (.information, 1),
+    "kb": (.information, 1_000), "mb": (.information, 1_000_000),
+    "gb": (.information, 1_000_000_000), "tb": (.information, 1_000_000_000_000),
+    "kib": (.information, 1_024), "mib": (.information, 1_048_576),
+    "gib": (.information, 1_073_741_824), "tib": (.information, 1_099_511_627_776),
     "c": (.temperature, 1), "f": (.temperature, 1), "k": (.temperature, 1),
+    "pa": (.pressure, 1), "kpa": (.pressure, 1_000), "mpa": (.pressure, 1_000_000),
+    "bar": (.pressure, 100_000), "psi": (.pressure, 6_894.757_293),
+    "w": (.power, 1), "kw": (.power, 1_000), "mw": (.power, 1_000_000),
+    "hp": (.power, 745.699_872),
+    "j": (.energy, 1), "kj": (.energy, 1_000), "mj": (.energy, 1_000_000),
+    "wh": (.energy, 3_600), "kwh": (.energy, 3_600_000),
+    "cal": (.energy, 4.184), "kcal": (.energy, 4_184),
   ]
 
   static func parse(_ source: String) -> ParsedConversion? {
     guard
       let match = source.wholeMatch(
-        of: /(?i)\s*(.+?)\s+([a-z]{1,12})\s+(?:in|to)\s+([a-z]{1,12})\s*/)
+        of: /(?i)\s*(.+?)\s+([a-z][a-z0-9]{0,15})\s+(?:in|to)\s+([a-z][a-z0-9]{0,15})\s*/)
     else { return nil }
     let from = String(match.2).lowercased()
     let to = String(match.3).lowercased()
-    let currencies = from.count == 3 && to.count == 3 && from != "min"
-    guard factors[from] != nil && factors[to] != nil || currencies else { return nil }
+    let hasKnownUnits = factors[from] != nil && factors[to] != nil
+    let currencies = !hasKnownUnits && from.count == 3 && to.count == 3 && from != "min"
+    guard hasKnownUnits || currencies else { return nil }
     return ParsedConversion(
       expression: source,
       valueExpression: String(match.1),
@@ -475,13 +526,7 @@ private enum DateExpression {
       )
     }
     if let match = normalized.wholeMatch(of: /now\s+in\s+(.+)/) {
-      let query = String(match.1).replacingOccurrences(of: " ", with: "_")
-      guard
-        let zone = TimeZone.knownTimeZoneIdentifiers.compactMap({ identifier -> TimeZone? in
-          let tail = identifier.split(separator: "/").last.map(String.init)?.lowercased()
-          return tail == query ? TimeZone(identifier: identifier) : nil
-        }).first
-      else { return nil }
+      guard let zone = resolveZone(String(match.1)) else { return nil }
       formatter.timeZone = zone
       formatter.dateStyle = .medium
       formatter.timeStyle = .long
@@ -490,6 +535,91 @@ private enum DateExpression {
         value: now.timeIntervalSince1970,
         displayValue: formatter.string(from: now)
       )
+    }
+    if let match = normalized.wholeMatch(of: /(?:current\s+)?time\s+in\s+(.+)/) {
+      guard let zone = resolveZone(String(match.1)) else { return nil }
+      formatter.timeZone = zone
+      formatter.dateStyle = .medium
+      formatter.timeStyle = .long
+      return CalculatorEvaluation(
+        expression: source,
+        value: now.timeIntervalSince1970,
+        displayValue: formatter.string(from: now)
+      )
+    }
+    if let match = normalized.wholeMatch(of: /days?\s+until\s+(.+)/),
+      let target = parseFutureDate(String(match.1), relativeTo: now, calendar: calendar)
+    {
+      let start = calendar.startOfDay(for: now)
+      let targetStart = calendar.startOfDay(for: target)
+      let days = calendar.dateComponents([.day], from: start, to: targetStart).day ?? 0
+      return CalculatorEvaluation(
+        expression: source,
+        value: Double(days),
+        displayValue: "\(days) day\(days == 1 ? "" : "s")"
+      )
+    }
+    if let match = normalized.wholeMatch(
+      of: /(.+?)\s+([a-z][a-z_+\/-]*)\s+(?:in|to)\s+([a-z][a-z_+\/-]*)/),
+      let sourceZone = resolveZone(String(match.2)),
+      let destinationZone = resolveZone(String(match.3)),
+      let date = parseTime(String(match.1), zone: sourceZone)
+    {
+      formatter.timeZone = destinationZone
+      formatter.dateFormat = "h:mm a zzz"
+      return CalculatorEvaluation(
+        expression: source,
+        value: date.timeIntervalSince1970,
+        displayValue: formatter.string(from: date)
+      )
+    }
+    return nil
+  }
+
+  private static func resolveZone(_ raw: String) -> TimeZone? {
+    let query = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+      .replacingOccurrences(of: " ", with: "_")
+    if let abbreviation = TimeZone(abbreviation: query.uppercased()) { return abbreviation }
+    if let identifier = TimeZone(identifier: query) { return identifier }
+    return TimeZone.knownTimeZoneIdentifiers.compactMap { identifier -> TimeZone? in
+      let normalized = identifier.lowercased()
+      let tail = identifier.split(separator: "/").last.map(String.init)?.lowercased()
+      return normalized == query.lowercased() || tail == query.lowercased()
+        ? TimeZone(identifier: identifier) : nil
+    }.first
+  }
+
+  private static func parseTime(_ raw: String, zone: TimeZone) -> Date? {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = zone
+    for format in ["h:mm a", "h a", "HH:mm"] {
+      formatter.dateFormat = format
+      if let date = formatter.date(from: raw.uppercased()) { return date }
+    }
+    return nil
+  }
+
+  private static func parseFutureDate(
+    _ raw: String,
+    relativeTo now: Date,
+    calendar: Calendar
+  ) -> Date? {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    let formats = ["yyyy-MM-dd", "MMMM d yyyy", "MMM d yyyy", "MMMM d", "MMM d"]
+    for format in formats {
+      formatter.dateFormat = format
+      guard var date = formatter.date(from: raw) else { continue }
+      if !format.contains("y") {
+        var components = calendar.dateComponents([.month, .day], from: date)
+        components.year = calendar.component(.year, from: now)
+        guard let candidate = calendar.date(from: components) else { continue }
+        date = candidate < calendar.startOfDay(for: now)
+          ? calendar.date(byAdding: .year, value: 1, to: candidate) ?? candidate
+          : candidate
+      }
+      return date
     }
     return nil
   }

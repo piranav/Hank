@@ -22,6 +22,20 @@ import Testing
     #expect(rendered.cursorOffsetFromEnd == 1)
   }
 
+  @Test func supportsArgumentDefaultsAndAttributeCompatibility() async throws {
+    let shorthand = try SnippetTemplateParser.parse("Hello {argument:name|friend}")
+    let attribute = try SnippetTemplateParser.parse(
+      "Hello {argument name=\"name\" default=\"friend\"} on {date format=\"yyyy\" offset=\"+1d\"}"
+    )
+    #expect(shorthand.argumentDefaults == ["name": "friend"])
+    #expect(attribute.argumentDefaults == ["name": "friend"])
+    let rendered = try await SnippetRenderer().render(
+      shorthand,
+      context: SnippetRenderContext()
+    )
+    #expect(rendered.text == "Hello friend")
+  }
+
   @Test func selectionRendersFromTheTargetContext() async throws {
     let template = try SnippetTemplateParser.parse("{selection}")
     #expect(template.requiresSelection)

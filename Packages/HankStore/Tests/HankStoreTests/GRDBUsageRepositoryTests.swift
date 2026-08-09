@@ -23,7 +23,41 @@ import Testing
         "v9.ai_providers",
         "v10.ai_history",
         "v11.ai_commands_and_presets",
+        "v12.snippet_completion",
+        "v13.utility_documents_and_timers",
+        "v14.ai_provider_controls",
+        "v15.ai_message_parts",
       ])
+  }
+
+  @Test func snippetFoldersAndExclusionsRoundTrip() async throws {
+    let repository = try makeRepository()
+    let folder = SnippetFolder(id: "work", name: "Work", sortOrder: 1)
+    try await repository.saveSnippetFolder(folder)
+    #expect(try await repository.snippetFolders() == [folder])
+    let snippet = Snippet(id: "reply", folderID: folder.id, name: "Reply", keyword: "reply", body: "Hello")
+    try await repository.saveSnippet(snippet)
+    try await repository.setSnippetExclusion(
+      snippetID: snippet.id, bundleIdentifier: "com.example.private", excluded: true)
+    #expect(try await repository.snippetExclusions(snippetID: snippet.id) == ["com.example.private"])
+    try await repository.deleteSnippetFolder(id: folder.id)
+    #expect(try await repository.snippets().first?.folderID == nil)
+  }
+
+  @Test func scratchpadTimersAndTypingResultsPersist() async throws {
+    let repository = try GRDBUsageRepository(inMemoryNamed: UUID().uuidString)
+    try await repository.saveScratchpadMarkdown("# Hank\nLocal note")
+    #expect(try await repository.scratchpadMarkdown() == "# Hank\nLocal note")
+
+    let timer = ScheduledUtilityTimer(
+      kind: .timer, title: "Tea", fireAt: Date().addingTimeInterval(300))
+    try await repository.saveScheduledTimer(timer)
+    #expect(try await repository.activeScheduledTimers().map(\.id) == [timer.id])
+    try await repository.finishScheduledTimer(id: timer.id)
+    #expect(try await repository.activeScheduledTimers().isEmpty)
+
+    try await repository.saveTypingResult(
+      TypingPracticeResult(wordsPerMinute: 72, accuracy: 0.98, duration: 60))
   }
 
   @Test func aiProvidersModelsAndHistoryRoundTrip() async throws {
@@ -40,9 +74,25 @@ import Testing
     }
     anthropic.isEnabled = true
     anthropic.defaultModelID = "claude-test"
+    anthropic.organizationID = "org-hank"
+    anthropic.projectID = "project-hank"
+    anthropic.requestTimeoutSeconds = 42
+    anthropic.apiStyle = .chatCompletions
+    anthropic.nonSecretHeaders = ["X-Hank-Client": "beta"]
+    anthropic.secretHeaderNames = ["X-Private-Token"]
+    anthropic.proxy = AIProxyConfiguration(
+      isEnabled: true, kind: .socks5, host: "127.0.0.1", port: 1080, username: "hank")
     try await repository.saveAIProviderConfiguration(anthropic)
     providers = try await repository.aiProviderConfigurations()
-    #expect(providers.first(where: { $0.id == anthropic.id })?.defaultModelID == "claude-test")
+    let storedProvider = providers.first(where: { $0.id == anthropic.id })
+    #expect(storedProvider?.defaultModelID == "claude-test")
+    #expect(storedProvider?.organizationID == "org-hank")
+    #expect(storedProvider?.projectID == "project-hank")
+    #expect(storedProvider?.requestTimeoutSeconds == 42)
+    #expect(storedProvider?.apiStyle == .chatCompletions)
+    #expect(storedProvider?.nonSecretHeaders == ["X-Hank-Client": "beta"])
+    #expect(storedProvider?.secretHeaderNames == ["X-Private-Token"])
+    #expect(storedProvider?.proxy == anthropic.proxy)
 
     let model = AIModelDescriptor(
       id: "claude-test", providerID: anthropic.id, displayName: "Claude Test",
@@ -55,16 +105,31 @@ import Testing
       title: "Hank architecture", providerID: anthropic.id, modelID: model.id)
     try await repository.saveAIConversation(conversation)
     let message = StoredAIMessage(
-      conversationID: conversation.id, role: .assistant,
+      conversationID: conversation.id, branchID: UUID(), branchParentMessageID: UUID(),
+      role: .assistant,
       text: "A searchable local conversation", providerID: anthropic.id, modelID: model.id,
       usage: AIUsage(inputTokens: 4, outputTokens: 7))
     try await repository.saveAIMessage(message)
+
+    let parts = [
+      StoredAIMessagePart(
+        messageID: message.id, sortOrder: 0, kind: .text,
+        text: "A searchable local conversation"),
+      StoredAIMessagePart(
+        messageID: message.id, sortOrder: 1, kind: .summary,
+        text: "Clipboard text (not persisted)", displayName: "Clipboard",
+        byteCount: 128, isSensitiveSummary: true),
+    ]
+    try await repository.saveAIMessageParts(parts, messageID: message.id)
 
     let messages = try await repository.aiMessages(conversationID: conversation.id)
     #expect(messages.count == 1)
     #expect(messages.first?.id == message.id)
     #expect(messages.first?.text == message.text)
     #expect(messages.first?.usage == message.usage)
+    #expect(messages.first?.branchID == message.branchID)
+    #expect(messages.first?.branchParentMessageID == message.branchParentMessageID)
+    #expect(try await repository.aiMessageParts(messageID: message.id) == parts)
     #expect(try await repository.aiConversations(query: "searchable").map(\.id) == [conversation.id])
     try await repository.deleteAIConversation(id: conversation.id)
     #expect(try await repository.aiMessages(conversationID: conversation.id).isEmpty)

@@ -6,6 +6,7 @@ public actor GRDBUsageRepository: UsageRepository {
   let database: DatabaseQueue
 
   public init(databaseURL: URL) throws {
+    try Self.backUpBeforeCompletionMigrations(databaseURL: databaseURL)
     database = try DatabaseQueue(path: databaseURL.path)
     try Self.makeMigrator().migrate(database)
   }
@@ -438,6 +439,92 @@ public actor GRDBUsageRepository: UsageRepository {
         table.column("updated_at", .double).notNull()
       }
     }
+    migrator.registerMigration("v12.snippet_completion") { db in
+      try db.alter(table: "snippets") { table in
+        table.add(column: "expansion_mode", .text).notNull().defaults(to: "delimiter")
+        table.add(column: "use_count", .integer).notNull().defaults(to: 0)
+        table.add(column: "argument_defaults_json", .blob)
+      }
+    }
+    migrator.registerMigration("v13.utility_documents_and_timers") { db in
+      try db.create(table: "utility_scratchpad") { table in
+        table.column("singleton_id", .integer).primaryKey().check { $0 == 1 }
+        table.column("markdown", .text).notNull().defaults(to: "")
+        table.column("updated_at", .double).notNull()
+      }
+      try db.create(table: "scheduled_timers") { table in
+        table.column("id", .text).primaryKey()
+        table.column("kind", .text).notNull()
+        table.column("title", .text).notNull()
+        table.column("fire_at", .double).notNull()
+        table.column("created_at", .double).notNull()
+        table.column("is_enabled", .boolean).notNull().defaults(to: true)
+      }
+      try db.create(
+        index: "scheduled_timers_fire_at",
+        on: "scheduled_timers",
+        columns: ["is_enabled", "fire_at"]
+      )
+      try db.create(table: "timer_history") { table in
+        table.autoIncrementedPrimaryKey("id")
+        table.column("timer_id", .text).notNull()
+        table.column("title", .text).notNull()
+        table.column("fired_at", .double).notNull()
+      }
+      try db.create(table: "typing_results") { table in
+        table.autoIncrementedPrimaryKey("id")
+        table.column("words_per_minute", .double).notNull()
+        table.column("accuracy", .double).notNull()
+        table.column("duration", .double).notNull()
+        table.column("created_at", .double).notNull()
+      }
+    }
+    migrator.registerMigration("v14.ai_provider_controls") { db in
+      try db.alter(table: "ai_providers") { table in
+        table.add(column: "api_style", .text).notNull().defaults(to: "automatic")
+        table.add(column: "proxy_metadata_json", .blob)
+        table.add(column: "non_secret_headers_json", .blob)
+      }
+    }
+    migrator.registerMigration("v15.ai_message_parts") { db in
+      try db.alter(table: "ai_messages") { table in
+        table.add(column: "branch_id", .text)
+        table.add(column: "branch_parent_message_id", .text)
+      }
+      try db.create(table: "ai_message_parts") { table in
+        table.column("id", .text).primaryKey()
+        table.column("message_id", .text).notNull()
+          .references("ai_messages", onDelete: .cascade)
+        table.column("sort_order", .integer).notNull()
+        table.column("kind", .text).notNull()
+        table.column("text_content", .text)
+        table.column("display_name", .text)
+        table.column("local_path", .text)
+        table.column("media_type", .text)
+        table.column("byte_count", .integer).notNull().defaults(to: 0)
+        table.column("is_sensitive_summary", .boolean).notNull().defaults(to: false)
+      }
+      try db.create(
+        index: "ai_message_parts_message_order",
+        on: "ai_message_parts",
+        columns: ["message_id", "sort_order"]
+      )
+    }
     return migrator
+  }
+
+  private static func backUpBeforeCompletionMigrations(databaseURL: URL) throws {
+    let fileManager = FileManager.default
+    guard fileManager.fileExists(atPath: databaseURL.path) else { return }
+    let source = try DatabaseQueue(path: databaseURL.path)
+    let migrations = (try? source.read { db in
+      try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
+    }) ?? []
+    guard !migrations.contains("v12.snippet_completion") else { return }
+    let backupURL = databaseURL.deletingLastPathComponent()
+      .appending(path: "Hank.pre-v12.backup.sqlite")
+    guard !fileManager.fileExists(atPath: backupURL.path) else { return }
+    let destination = try DatabaseQueue(path: backupURL.path)
+    try source.backup(to: destination)
   }
 }

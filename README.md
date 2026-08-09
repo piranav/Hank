@@ -1,8 +1,8 @@
 # Hank
 
-Hank is a fast, local-first macOS launcher built with Swift 6, AppKit, and SwiftUI. Version 0.4.0 adds streaming Quick AI, a persistent local chat workspace, reusable AI commands, Apple's on-device model, direct Claude/OpenAI/Gemini integrations, Ollama, and external-provider BYOK on top of the Phase 1–3 launcher, utilities, and Accessibility features.
+Hank is a fast, local-first macOS launcher built with Swift 6, AppKit, and SwiftUI. Version 0.4.1 completes and stabilizes the Phase 1–4 launcher, Accessibility, utilities, clipboard, snippets, window management, and AI foundations.
 
-This repository targets Apple silicon and macOS 26 or later. Hank runs as a regular macOS app with a Dock icon and keeps a menu-bar recovery item available. Data stays local and no telemetry is collected. Hank requests protected macOS access only when its related feature is explicitly invoked or enabled. Runtime networking is limited to ECB exchange rates, URLs the user opens, and AI providers the user explicitly configures and invokes.
+This repository targets Apple silicon and macOS 26 or later. Hank is a menu-bar agent and does not appear in the Dock or Command-Tab; Settings and AI Chat activate as ordinary windows only when opened. Data stays local and no telemetry is collected. Hank requests protected macOS access only when its related feature is explicitly invoked or enabled. Runtime networking is limited to explicit currency, weather, GIF, web-search, URL, and configured AI requests.
 
 ## Prerequisites
 
@@ -60,6 +60,7 @@ Application actions include Open/Activate, Open New Instance, Show in Finder, Co
 - Emoji & Symbols uses pinned Unicode 17/CLDR 48.2 data. Color tools use the native sampler and copy common development formats and palettes.
 - Snippets support local placeholders, selected text through `{selection}`, and optional global expansion. Shell placeholders are disabled by default.
 - Public system utilities cover power confirmations, audio/Bluetooth/Wi-Fi/display controls, Focus Shortcuts, eject, caffeinate, processes/monitoring, screenshots, screen/audio recording, Finder settings, and safe DNS-command copying.
+- Small utilities include a persistent Markdown scratchpad, timers/alarms, explicit Open-Meteo weather, BYOK Giphy/Tenor, password/UUID/lorem/hash generators, Base64/JWT/URL/JSON/SQL tools, QR create/read, system Dictionary, on-device Translation, typing practice, and reduced-motion-aware confetti.
 
 ## Phase 3 accessibility and windows
 
@@ -71,12 +72,12 @@ Application actions include Open/Activate, Open New Instance, Show in Finder, Co
 
 ## Phase 4 AI and BYOK
 
-- `Ask Hank AI` opens a dedicated launcher scope, while ordinary non-empty searches include an AI fallback when a ready default model exists. Responses stream inside Hank and can be copied without opening another app.
-- `Open AI Chat` provides local searchable conversations, provider/model switching, cancellation, token usage, and explicit context attachments for files, PDFs, images, selected text, clipboard text, browser tabs, and screen captures.
+- `Ask Hank AI` opens a dedicated launcher scope, while ordinary non-empty searches include an AI fallback when a ready default model exists. Responses stay visible while streaming and support Stop, Retry, Copy, and Command-Return Paste.
+- `Open AI Chat` provides streaming Markdown/code blocks, local FTS history, message copy/regenerate/edit/fork/delete actions, Markdown export, provider/model switching, cancellation, token/cost estimates, and a native `@` context picker for files, PDFs, images, selected text, clipboard text, readable browser pages, screen captures, and safe command output.
 - Settings → AI includes Apple's on-device model, direct Anthropic Claude, OpenAI, Gemini, Ollama, OpenRouter, Groq, Mistral, xAI, DeepSeek, Together, Fireworks, and user-defined OpenAI-compatible endpoints.
 - Provider keys are device-local Keychain items, never database fields, logs, command values, or diagnostics. HTTPS is mandatory except for explicitly approved localhost/private-network endpoints.
 - Custom AI commands support `{argument}`, `{selection}`, `{clipboard}`, and `{browser_tab}`, plus show, copy, paste, append, and replace-selection output modes. They inherit Hank's aliases and optional command hotkeys.
-- Local AI tools are off by default. When enabled in Chat, every file search, file read, or clipboard-history request displays its exact arguments and requires a one-time approval.
+- Local AI tools are off on every fresh launch. When enabled in Chat, every file, clipboard, calendar, reminder, Brave/Tavily web-search, or safe command request displays its exact arguments and requires a one-time approval.
 
 ## Local data
 
@@ -88,8 +89,10 @@ Application actions include Open/Activate, Open New Instance, Show in Finder, Co
 - Screen recordings: `~/Movies/Hank Recordings/`
 - Audio recordings/transcripts: `~/Music/Hank Recordings/`
 - AI provider configuration, conversations, messages, and attachment metadata: `~/Library/Application Support/Hank/Hank.sqlite`
+- Reusable AI file/image attachments: `~/Library/Application Support/Hank/AI Attachments/`
+- Local rotating logs: `~/Library/Application Support/Hank/Logs/`
 - AI API keys: macOS Keychain service `com.piranav.Hank.ai`
 
 The app has no telemetry. GRDB is the only third-party runtime dependency and is pinned to 7.11.1.
 
-See [Architecture](Documentation/ARCHITECTURE.md) and the [manual acceptance checklist](Documentation/MANUAL_TEST_PLAN.md) for implementation and verification details.
+See [Architecture](Documentation/ARCHITECTURE.md), the [manual acceptance checklist](Documentation/MANUAL_TEST_PLAN.md), and the [technical beta guide](Documentation/BETA.md) for implementation, verification, signing, and Gatekeeper details. Hank is licensed under the [MIT License](LICENSE).

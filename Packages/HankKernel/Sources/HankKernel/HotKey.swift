@@ -24,3 +24,23 @@ public struct HotKey: Hashable, Codable, Sendable {
 
   public static let optionSpace = HotKey(keyCode: 49, modifiers: .option)
 }
+
+public enum DoubleTapModifier: String, CaseIterable, Hashable, Codable, Sendable, Identifiable {
+  case disabled
+  case command
+  case option
+  case control
+  case shift
+
+  public var id: String { rawValue }
+
+  public var title: String {
+    switch self {
+    case .disabled: "Disabled"
+    case .command: "Double-tap Command"
+    case .option: "Double-tap Option"
+    case .control: "Double-tap Control"
+    case .shift: "Double-tap Shift"
+    }
+  }
+}

@@ -17,6 +17,13 @@ settings:
     ONLY_ACTIVE_ARCH: YES
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_VERSION: "6.0"
+  configs:
+    Debug:
+      CODE_SIGN_IDENTITY: Hank Development
+    Release:
+      CLANG_ENABLE_CODE_COVERAGE: NO
+      CODE_SIGN_IDENTITY: Hank Beta
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 packages:
   HankKernel:
     path: Packages/HankKernel
@@ -56,7 +63,7 @@ targets:
         CFBundlePackageType: APPL
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        LSUIElement: false
+        LSUIElement: true
         NSAppleEventsUsageDescription: Hank uses Apple Events only when you invoke a command that controls Finder, System Events, or a supported browser.
         NSMicrophoneUsageDescription: Hank records microphone audio only when you start an audio recording.
         NSDesktopFolderUsageDescription: Hank searches Desktop only after you invoke file search and grant access to a folder.
@@ -87,10 +94,10 @@ targets:
       base:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_ENTITLEMENTS: App/Resources/Hank.entitlements
-        CURRENT_PROJECT_VERSION: 4
+        CURRENT_PROJECT_VERSION: 5
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: App/Resources/Info.plist
-        MARKETING_VERSION: 0.4.0
+        MARKETING_VERSION: 0.4.1
         PRODUCT_BUNDLE_IDENTIFIER: com.piranav.Hank
         PRODUCT_NAME: Hank
         ENABLE_APP_SANDBOX: NO

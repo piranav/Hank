@@ -2,6 +2,7 @@
 @preconcurrency import AppKit
 @preconcurrency import CoreAudio
 @preconcurrency import CoreWLAN
+import Darwin
 import HankBuiltins
 import HankKernel
 import HankPermissions
@@ -95,7 +96,7 @@ final class SystemUtilityExecutor: CommandExecutor {
     case "audio-recording":
       try await toggleAudioRecording()
     case "caffeinate":
-      toggleCaffeinate()
+      startOrStopCaffeinate(action: action, metadata: metadata)
     case "bluetooth-connect", "bluetooth-disconnect":
       try setBluetooth(metadata)
     case "audio-output", "audio-input":
@@ -121,20 +122,16 @@ final class SystemUtilityExecutor: CommandExecutor {
     metadata: UtilityMetadata,
     title: String
   ) throws -> CommandExecutionResult {
-    guard let value = metadata.argument, let pid = Int32(value),
-      let application = NSRunningApplication(processIdentifier: pid)
-    else { throw missingArgument() }
+    guard let value = metadata.argument, let pid = Int32(value), pid > 1 else {
+      throw missingArgument()
+    }
     if action.id == SystemUtilityActionID.forceTerminateProcess {
       guard confirm("Force quit \(title)? Unsaved changes will be lost.", destructive: true) else {
         return .keepOpen
       }
-      guard application.forceTerminate() else {
-        throw CommandExecutionError.actionFailed("macOS did not permit force termination.")
-      }
+      guard Darwin.kill(pid, SIGKILL) == 0 else { throw processTerminationError() }
     } else {
-      guard application.terminate() else {
-        throw CommandExecutionError.actionFailed("macOS did not permit termination.")
-      }
+      guard Darwin.kill(pid, SIGTERM) == 0 else { throw processTerminationError() }
     }
     return .refresh
   }
@@ -272,13 +269,28 @@ final class SystemUtilityExecutor: CommandExecutor {
     NSWorkspace.shared.activateFileViewerSelecting([transcriptURL])
   }
 
-  private func toggleCaffeinate() {
-    if caffeinate.isActive {
+  private func startOrStopCaffeinate(
+    action: CommandActionDescriptor,
+    metadata: UtilityMetadata
+  ) {
+    let value = action.id.rawValue.split(separator: ":").last.map(String.init)
+      ?? metadata.argument ?? "900"
+    if value == "cancel" {
       caffeinate.stop()
       activityChanged(nil)
+      return
+    }
+    let duration: TimeInterval?
+    if value == "custom" {
+      duration = requestCaffeinateDuration()
+      guard duration != nil else { return }
+    } else if value == "indefinite" {
+      duration = nil
     } else {
-      caffeinate.start()
-      activityChanged("Keeping Mac awake")
+      duration = TimeInterval(value) ?? 900
+    }
+    caffeinate.start(duration: duration) { [weak self] message in
+      self?.activityChanged(message)
     }
   }
 
@@ -426,27 +438,85 @@ final class SystemUtilityExecutor: CommandExecutor {
   private func osStatusError(_ operation: String, _ status: OSStatus) -> CommandExecutionError {
     .actionFailed("Could not change \(operation) (OSStatus \(status)).")
   }
+
+  private func processTerminationError() -> CommandExecutionError {
+    let message = String(cString: strerror(errno))
+    return .actionFailed("macOS did not permit process termination: \(message)")
+  }
+
+  private func requestCaffeinateDuration() -> TimeInterval? {
+    let alert = NSAlert()
+    alert.messageText = "Custom Caffeinate Duration"
+    alert.informativeText = "Enter a number of minutes."
+    let field = NSTextField(string: "90")
+    field.frame = NSRect(x: 0, y: 0, width: 220, height: 24)
+    alert.accessoryView = field
+    alert.addButton(withTitle: "Start")
+    alert.addButton(withTitle: "Cancel")
+    guard alert.runModal() == .alertFirstButtonReturn,
+      let minutes = Double(field.stringValue), minutes > 0
+    else { return nil }
+    return min(minutes, 43_200) * 60
+  }
 }
 
 @MainActor
 private final class CaffeinateService {
   private var assertionID = IOPMAssertionID(0)
+  private var timer: Timer?
+  private var endsAt: Date?
   var isActive: Bool { assertionID != 0 }
 
-  func start() {
-    guard assertionID == 0 else { return }
+  func start(duration: TimeInterval?, onUpdate: @escaping @MainActor (String?) -> Void) {
+    stop()
     IOPMAssertionCreateWithName(
       kIOPMAssertionTypePreventUserIdleSystemSleep as CFString,
       IOPMAssertionLevel(kIOPMAssertionLevelOn),
       "Hank caffeinate session" as CFString,
       &assertionID
     )
+    guard assertionID != 0 else {
+      onUpdate(nil)
+      return
+    }
+    endsAt = duration.map { Date().addingTimeInterval($0) }
+    if let duration {
+      onUpdate(Self.message(remaining: duration))
+      timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+        MainActor.assumeIsolated {
+          guard let self, let endsAt = self.endsAt else { return }
+          let remaining = endsAt.timeIntervalSinceNow
+          guard remaining > 0 else {
+            self.stop()
+            onUpdate(nil)
+            return
+          }
+          onUpdate(Self.message(remaining: remaining))
+        }
+      }
+    } else {
+      onUpdate("Keeping Mac awake · indefinitely")
+    }
   }
 
   func stop() {
+    timer?.invalidate()
+    timer = nil
+    endsAt = nil
     guard assertionID != 0 else { return }
     IOPMAssertionRelease(assertionID)
     assertionID = 0
+  }
+
+  private static func message(remaining: TimeInterval) -> String {
+    let seconds = max(0, Int(remaining.rounded(.up)))
+    let hours = seconds / 3_600
+    let minutes = seconds % 3_600 / 60
+    let remainder = seconds % 60
+    let time = hours > 0
+      ? String(format: "%d:%02d:%02d", hours, minutes, remainder)
+      : String(format: "%02d:%02d", minutes, remainder)
+    return "Keeping Mac awake · \(time)"
   }
 }
 

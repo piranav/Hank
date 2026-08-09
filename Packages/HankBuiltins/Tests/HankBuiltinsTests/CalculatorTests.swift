@@ -18,6 +18,9 @@ import Testing
     #expect(try await calculator.evaluate("sqrt(81) + max(2, 4)").value == 13)
     #expect(try await calculator.evaluate("tax = 0.13").value == 0.13)
     #expect(try await calculator.evaluate("100 * tax").value == 13)
+    #expect(try await calculator.evaluate("120 + 15%").value == 138)
+    #expect(try await calculator.evaluate("120 - 15%").value == 102)
+    #expect(try await calculator.evaluate("17 mod 5").value == 2)
   }
 
   @Test func unitsTemperaturesAndNumberBases() async throws {
@@ -26,6 +29,19 @@ import Testing
     #expect(abs(try await calculator.evaluate("32 f in c").value) < 0.000_1)
     #expect(try await calculator.evaluate("255 in hex").displayValue == "0xFF")
     #expect(try await calculator.evaluate("0b1010 + 5").value == 15)
+    #expect(abs(try await calculator.evaluate("1 sqft in sqm").value - 0.092_903_04) < 0.000_001)
+    #expect(abs(try await calculator.evaluate("60 mph in kmh").value - 96.560_64) < 0.001)
+    #expect(try await calculator.evaluate("1 kwh in j").value == 3_600_000)
+  }
+
+  @Test func naturalDatesAndTimeZones() async throws {
+    let calculator = CalculatorEngine()
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let now = calendar.date(from: DateComponents(year: 2026, month: 8, day: 9, hour: 12))!
+    #expect(try await calculator.evaluate("days until 2026-08-20", now: now).value == 11)
+    let converted = try await calculator.evaluate("3:00 pm UTC in PST", now: now)
+    #expect(converted.displayValue.contains("7:00 AM") || converted.displayValue.contains("8:00 AM"))
   }
 
   @Test func datesUseInjectedClock() async throws {

@@ -4,6 +4,7 @@ import Darwin
 import Foundation
 import HankKernel
 @preconcurrency import IOBluetooth
+import IOKit
 
 public enum SystemUtilityScope {
   public static let bluetooth: CommandScopeID = "utility.bluetooth"
@@ -56,9 +57,7 @@ public enum SystemUtilityCommandFactory {
         "screen-recording", "Record Screen", "Use the system screen-recording UI", "record.circle",
         destructive: false),
       audioRecordingCommand(),
-      direct(
-        "caffeinate", "Keep Mac Awake", "Start or stop a caffeinate session",
-        "cup.and.heat.waves.fill", destructive: false),
+      caffeinateCommand(),
       direct(
         "focus-shortcuts", "Run a Focus Shortcut", "Run a user-configured Shortcut", "moon.stars",
         destructive: false, scope: SystemUtilityScope.shortcuts),
@@ -155,6 +154,24 @@ public enum SystemUtilityCommandFactory {
           id: SystemUtilityActionID.stopAndTranscribe,
           title: "Stop and Transcribe On Device"
         ),
+      ]
+    )
+  }
+
+  private static func caffeinateCommand() -> CommandDescriptor {
+    CommandDescriptor(
+      id: "builtin.utility.caffeinate",
+      title: "Keep Mac Awake",
+      subtitle: "15 minutes, 30 minutes, one hour, custom, or indefinitely",
+      icon: .systemSymbol("cup.and.heat.waves.fill"),
+      kind: .utility(UtilityMetadata(identifier: "caffeinate", argument: "900")),
+      actions: [
+        utilityAction("Keep Awake for 15 Minutes", argumentHint: "caffeinate:900"),
+        utilityAction("Keep Awake for 30 Minutes", argumentHint: "caffeinate:1800"),
+        utilityAction("Keep Awake for One Hour", argumentHint: "caffeinate:3600"),
+        utilityAction("Keep Awake for Custom Duration…", argumentHint: "caffeinate:custom"),
+        utilityAction("Keep Awake Indefinitely", argumentHint: "caffeinate:indefinite"),
+        utilityAction("Cancel Caffeinate Session", argumentHint: "caffeinate:cancel"),
       ]
     )
   }
@@ -336,16 +353,29 @@ public struct SystemUtilityProvider: CommandProvider {
   }
 
   private func processCommands() -> [CommandDescriptor] {
-    NSWorkspace.shared.runningApplications.compactMap { application in
-      guard application.processIdentifier > 0, application.localizedName != nil else { return nil }
-      let metrics = processMetrics(pid: application.processIdentifier)
+    let applications = Dictionary(
+      uniqueKeysWithValues: NSWorkspace.shared.runningApplications.map {
+        ($0.processIdentifier, $0)
+      })
+    let first = processSnapshots()
+    Thread.sleep(forTimeInterval: 0.05)
+    let second = Dictionary(uniqueKeysWithValues: processSnapshots().map { ($0.pid, $0) })
+    return first.compactMap { process in
+      guard process.pid != getpid() else { return nil }
+      let next = second[process.pid]
+      let cpuPercent = next.map {
+        max(0, Double($0.cpuNanoseconds - process.cpuNanoseconds) / 50_000_000 * 100)
+      } ?? 0
+      let application = applications[process.pid]
       return CommandDescriptor(
-        id: CommandID(rawValue: "process.\(application.processIdentifier)"),
-        title: application.localizedName ?? "Process",
-        subtitle: "PID \(application.processIdentifier) · \(metrics)",
-        icon: application.bundleURL.map(IconSource.application) ?? .systemSymbol("app"),
+        id: CommandID(rawValue: "process.\(process.pid)"),
+        title: application?.localizedName ?? process.name,
+        subtitle: String(
+          format: "PID %d · %.1f%% CPU · %.1f MB resident",
+          process.pid, cpuPercent, Double(process.residentBytes) / 1_048_576),
+        icon: application?.bundleURL.map(IconSource.application) ?? .systemSymbol("terminal"),
         kind: .utility(
-          UtilityMetadata(identifier: "process", argument: String(application.processIdentifier))
+          UtilityMetadata(identifier: "process", argument: String(process.pid))
         ),
         actions: [
           CommandActionDescriptor(id: SystemUtilityActionID.terminateProcess, title: "Quit"),
@@ -356,28 +386,32 @@ public struct SystemUtilityProvider: CommandProvider {
           ),
         ]
       )
+    }.sorted { lhs, rhs in
+      lhs.title.localizedCaseInsensitiveCompare(rhs.title) == .orderedAscending
     }
   }
 
   private func monitorCommands() -> [CommandDescriptor] {
     let processInfo = ProcessInfo.processInfo
-    let physicalMemoryGB = Double(processInfo.physicalMemory) / 1_073_741_824
+    let memory = memoryMetrics()
     let disk = try? FileManager.default.attributesOfFileSystem(forPath: NSHomeDirectory())
     let freeDiskGB = (disk?[.systemFreeSize] as? NSNumber).map { $0.doubleValue / 1_073_741_824 }
-    var loads = [Double](repeating: 0, count: 3)
-    _ = getloadavg(&loads, 3)
-    let loadPercent = loads[0] / Double(max(processInfo.processorCount, 1)) * 100
-    let battery =
-      processOutput("/usr/bin/pmset", arguments: ["-g", "batt"])
-      .split(separator: "\n").last.map(String.init) ?? "Battery unavailable"
+    let cpuPercent = currentCPUPercent()
+    let battery = batteryMetrics()
     return [
       metric(
         "CPU",
         String(
-          format: "%.1f%% 1-minute load · %d logical cores", loadPercent,
+          format: "%.1f%% current use · %d logical cores", cpuPercent,
           processInfo.processorCount),
         "cpu"),
-      metric("Memory", String(format: "%.1f GB physical memory", physicalMemoryGB), "memorychip"),
+      metric(
+        "Memory",
+        String(
+          format: "%.1f GB used of %.1f GB",
+          memory.usedBytes / 1_073_741_824,
+          Double(processInfo.physicalMemory) / 1_073_741_824),
+        "memorychip"),
       metric(
         "Disk", freeDiskGB.map { String(format: "%.1f GB free", $0) } ?? "Unavailable",
         "internaldrive"),
@@ -425,14 +459,106 @@ public struct SystemUtilityProvider: CommandProvider {
     return "\(days)d \(hours)h uptime"
   }
 
-  private func processMetrics(pid: pid_t) -> String {
-    var info = proc_taskinfo()
-    let size = MemoryLayout<proc_taskinfo>.size
-    let result = proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &info, Int32(size))
-    guard result == size else { return "Metrics unavailable" }
-    let memoryMB = Double(info.pti_resident_size) / 1_048_576
-    let cpuSeconds = Double(info.pti_total_user + info.pti_total_system) / 1_000_000_000
-    return String(format: "%.1f MB · %.1f s CPU", memoryMB, cpuSeconds)
+  private struct ProcessSnapshot {
+    let pid: pid_t
+    let name: String
+    let residentBytes: UInt64
+    let cpuNanoseconds: UInt64
+  }
+
+  private func processSnapshots() -> [ProcessSnapshot] {
+    let capacity = max(Int(proc_listallpids(nil, 0)), 1)
+    var pids = [pid_t](repeating: 0, count: capacity)
+    let byteCount = pids.count * MemoryLayout<pid_t>.size
+    let count = pids.withUnsafeMutableBytes {
+      Int(proc_listallpids($0.baseAddress, Int32(byteCount)))
+    }
+    return pids.prefix(max(0, min(count, pids.count))).compactMap { pid in
+      guard pid > 0 else { return nil }
+      var info = proc_taskinfo()
+      let size = MemoryLayout<proc_taskinfo>.size
+      guard proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &info, Int32(size)) == size else {
+        return nil
+      }
+      var nameBuffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+      let nameLength = proc_name(pid, &nameBuffer, UInt32(nameBuffer.count))
+      let name = nameLength > 0
+        ? String(
+          decoding: nameBuffer.prefix(Int(nameLength)).map { UInt8(bitPattern: $0) },
+          as: UTF8.self)
+        : "Process \(pid)"
+      return ProcessSnapshot(
+        pid: pid,
+        name: name,
+        residentBytes: info.pti_resident_size,
+        cpuNanoseconds: info.pti_total_user + info.pti_total_system
+      )
+    }
+  }
+
+  private func currentCPUPercent() -> Double {
+    guard let first = cpuTicks() else { return 0 }
+    Thread.sleep(forTimeInterval: 0.05)
+    guard let second = cpuTicks() else { return 0 }
+    let idle = Double(second.idle - first.idle)
+    let total = Double(second.total - first.total)
+    return total > 0 ? (total - idle) / total * 100 : 0
+  }
+
+  private func cpuTicks() -> (idle: UInt64, total: UInt64)? {
+    var info = host_cpu_load_info()
+    var count = mach_msg_type_number_t(
+      MemoryLayout<host_cpu_load_info_data_t>.size / MemoryLayout<integer_t>.size)
+    let result = withUnsafeMutablePointer(to: &info) { pointer in
+      pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+        host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
+      }
+    }
+    guard result == KERN_SUCCESS else { return nil }
+    let user = UInt64(info.cpu_ticks.0)
+    let system = UInt64(info.cpu_ticks.1)
+    let idle = UInt64(info.cpu_ticks.2)
+    let nice = UInt64(info.cpu_ticks.3)
+    return (idle, user + system + idle + nice)
+  }
+
+  private func memoryMetrics() -> (usedBytes: Double, compressedBytes: Double) {
+    var info = vm_statistics64()
+    var count = mach_msg_type_number_t(
+      MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)
+    let result = withUnsafeMutablePointer(to: &info) { pointer in
+      pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+        host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+      }
+    }
+    guard result == KERN_SUCCESS else { return (0, 0) }
+    var pageSizeValue: vm_size_t = 0
+    guard host_page_size(mach_host_self(), &pageSizeValue) == KERN_SUCCESS else {
+      return (0, 0)
+    }
+    let pageSize = Double(pageSizeValue)
+    let usedPages = Double(
+      info.active_count + info.inactive_count + info.wire_count + info.compressor_page_count)
+    return (usedPages * pageSize, Double(info.compressor_page_count) * pageSize)
+  }
+
+  private func batteryMetrics() -> String {
+    let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+    guard service != 0 else { return "No internal battery" }
+    defer { IOObjectRelease(service) }
+    var properties: Unmanaged<CFMutableDictionary>?
+    guard IORegistryEntryCreateCFProperties(service, &properties, kCFAllocatorDefault, 0)
+      == KERN_SUCCESS,
+      let values = properties?.takeRetainedValue() as? [String: Any]
+    else { return "Battery metrics unavailable" }
+    let current = (values["CurrentCapacity"] as? NSNumber)?.doubleValue ?? 0
+    let maximum = (values["MaxCapacity"] as? NSNumber)?.doubleValue ?? 0
+    let design = (values["DesignCapacity"] as? NSNumber)?.doubleValue ?? 0
+    let cycles = (values["CycleCount"] as? NSNumber)?.intValue
+    let charge = maximum > 0 ? current / maximum * 100 : 0
+    let health = design > 0 ? maximum / design * 100 : 0
+    let cycleText = cycles.map { " · \($0) cycles" } ?? ""
+    return String(format: "%.0f%% charged · %.0f%% health", charge, health) + cycleText
   }
 
   private func processOutput(_ executable: String, arguments: [String]) -> String {

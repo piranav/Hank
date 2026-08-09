@@ -128,6 +128,18 @@ struct AIInfrastructureTests {
     #expect(configurations.contains { $0.kind == .appleOnDevice })
   }
 
+  @Test func fallbackCatalogNeverGuessesMissingPricing() {
+    let openAI = AIModelCatalog.models(providerID: "openai")
+    #expect(openAI.isEmpty == false)
+    #expect(openAI.first?.contextWindow != nil)
+    #expect(
+      AIModelCatalog.estimatedCost(
+        usage: AIUsage(inputTokens: 1_000, outputTokens: 1_000),
+        model: openAI[0]
+      ) == nil
+    )
+  }
+
   @Test func anthropicUsesDirectHeadersAndStreamsClaudeEvents() async throws {
     let models = Data(
       #"{"data":[{"id":"claude-test","display_name":"Claude Test","max_input_tokens":200000,"max_tokens":8192,"capabilities":{"image_input":{"supported":true},"pdf_input":{"supported":true},"structured_outputs":{"supported":true}}}]}"#.utf8)

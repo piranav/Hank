@@ -13,6 +13,7 @@
 		10AFCEB064AE36242C2BAFDD /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D3D5F1CA3ECBE24ABCCCDCE /* SettingsWindowController.swift */; };
 		16584210DE40FE5502387CE8 /* HankAX in Frameworks */ = {isa = PBXBuildFile; productRef = AE9ADD5279DE2655790380D7 /* HankAX */; };
 		17FEB92DCD9769ABD3E507B6 /* HankKernel in Frameworks */ = {isa = PBXBuildFile; productRef = 30C56C3FAA642722244894B9 /* HankKernel */; };
+		1A834D5AAA3B4D74A3005AA3 /* SmallUtilityExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABEEA1C70B86ECC07F129193 /* SmallUtilityExecutor.swift */; };
 		20E37E0895F33E2C48BC29C4 /* HankKernel in Frameworks */ = {isa = PBXBuildFile; productRef = 6053A436FC8CE78AA1E9037D /* HankKernel */; };
 		25B6EB90CAA0BE6A91F8D271 /* ClipboardCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D560B7BB99505099E1DF4368 /* ClipboardCommandExecutor.swift */; };
 		27794AA80E6C07A838828977 /* HankUI in Frameworks */ = {isa = PBXBuildFile; productRef = BEA4527D7E50610EEA7F28C2 /* HankUI */; };
@@ -27,6 +28,7 @@
 		36CFD8B08C20CC5D9634ECD1 /* HotKeyRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A931B627C5AEC746FC5B53F /* HotKeyRecorderTests.swift */; };
 		3C699EC41DAE5AAE6CF719AD /* HankPermissions in Frameworks */ = {isa = PBXBuildFile; productRef = 275CCE783EE835D3E6F60E58 /* HankPermissions */; };
 		49BF0D58B95B0364380B4C3F /* HankWindowing in Frameworks */ = {isa = PBXBuildFile; productRef = 467413D225C99D5BA9878C59 /* HankWindowing */; };
+		52848F6A0DE2D4E3E70A508E /* SmallUtilitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 975BDFD397CAA9CF04A83ED7 /* SmallUtilitiesTests.swift */; };
 		52C5EA5B241CE5ED4043F96A /* SnippetExpansionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 105C7030FA6B1EF4983711E1 /* SnippetExpansionController.swift */; };
 		53E3B7AAC747EDA398DB9E9D /* AIInfrastructureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4B53202507D0FE1A22F16C /* AIInfrastructureTests.swift */; };
 		569C1BC62F68471E5E6E9C9C /* HankThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0C37FE88D58A796FCBA40A /* HankThemeTests.swift */; };
@@ -41,6 +43,7 @@
 		8569BCBB54F81ECA3AB0A113 /* HankPermissions in Frameworks */ = {isa = PBXBuildFile; productRef = 432D3E38632F1E1AD08D378A /* HankPermissions */; };
 		8A0B3AB9963F791FE9865A4F /* EmojiColorCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48208D0266D9A896B46D68B1 /* EmojiColorCommandExecutor.swift */; };
 		8AD4405371AA7354F03D2490 /* SnippetCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0506794231372AE2605E5CBC /* SnippetCommandExecutor.swift */; };
+		910775637689636235F3B83A /* DiagnosticCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1BFC6C6B139A348774A4C7F /* DiagnosticCenter.swift */; };
 		931C28E2C1874908C92EB8E8 /* GRDBUsageRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0FDEDF4DDD2639AE562603 /* GRDBUsageRepositoryTests.swift */; };
 		973E9AE07089B37FC400653D /* HankAX in Frameworks */ = {isa = PBXBuildFile; productRef = AE3DD6095225F34AD9CB5BDB /* HankAX */; };
 		9A53CAA046BCC2A8B5785011 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D8EBE5706154C180E53187 /* AppPreferences.swift */; };
@@ -50,6 +53,7 @@
 		B4C7F07B863E8B04C93BDA3C /* AIChatWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3636E5DCDEF2CD843699F5C0 /* AIChatWindowController.swift */; };
 		B66E0818FDF31EB5974D8CD4 /* AICommandSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2502CFA6DF089C82A2ABAAA /* AICommandSupport.swift */; };
 		B9F930736626D3C1FA996AD2 /* ClipboardPasteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB5404CE7688804245990CB /* ClipboardPasteService.swift */; };
+		BB8864B2A634B1615286C128 /* UtilityWindows.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC8203671DA348ED376DDCC5 /* UtilityWindows.swift */; };
 		BC40E69A7FA87F3CDB35F397 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 77F03CEA06BC959E3CE3612A /* Assets.xcassets */; };
 		C3024820F0BCB5952BEFE240 /* HankWindowing in Frameworks */ = {isa = PBXBuildFile; productRef = B840FED4283B6394EB8EAC3D /* HankWindowing */; };
 		C6FEDC677B51C8583F913FF4 /* HankSecrets in Frameworks */ = {isa = PBXBuildFile; productRef = 6288557F747DB4B5AB9FE97B /* HankSecrets */; };
@@ -116,12 +120,16 @@
 		812D767B904C3132202F9977 /* MenuSearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuSearchProvider.swift; sourceTree = "<group>"; };
 		838E516207AB4F1C395BED83 /* SystemUtilityExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemUtilityExecutor.swift; sourceTree = "<group>"; };
 		959736DCCE74722BD32281D4 /* Phase3CommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase3CommandExecutor.swift; sourceTree = "<group>"; };
+		975BDFD397CAA9CF04A83ED7 /* SmallUtilitiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallUtilitiesTests.swift; sourceTree = "<group>"; };
 		A182B0649F76C304EB8504AB /* HankUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankUI; path = Packages/HankUI; sourceTree = SOURCE_ROOT; };
+		ABEEA1C70B86ECC07F129193 /* SmallUtilityExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmallUtilityExecutor.swift; sourceTree = "<group>"; };
+		AC8203671DA348ED376DDCC5 /* UtilityWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtilityWindows.swift; sourceTree = "<group>"; };
 		B2502CFA6DF089C82A2ABAAA /* AICommandSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICommandSupport.swift; sourceTree = "<group>"; };
 		BC0C37FE88D58A796FCBA40A /* HankThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HankThemeTests.swift; sourceTree = "<group>"; };
 		C3860C1EDAC8B205D2E992A4 /* ClipboardUtilitiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardUtilitiesTests.swift; sourceTree = "<group>"; };
 		C6C7056FA19A755E0FCFC66D /* SearchRankingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRankingTests.swift; sourceTree = "<group>"; };
 		CDA67223D13CEFEF72BDCD25 /* HankBuiltins */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankBuiltins; path = Packages/HankBuiltins; sourceTree = SOURCE_ROOT; };
+		D1BFC6C6B139A348774A4C7F /* DiagnosticCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticCenter.swift; sourceTree = "<group>"; };
 		D2492198A975E1C8FC2CCFBC /* HankTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HankTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D31B94492DD7449F523ADE53 /* HankAI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankAI; path = Packages/HankAI; sourceTree = SOURCE_ROOT; };
 		D560B7BB99505099E1DF4368 /* ClipboardCommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardCommandExecutor.swift; sourceTree = "<group>"; };
@@ -294,6 +302,7 @@
 				D560B7BB99505099E1DF4368 /* ClipboardCommandExecutor.swift */,
 				DFB5404CE7688804245990CB /* ClipboardPasteService.swift */,
 				F1CA0DA650F4BC66DF428FD8 /* CommandExecutors.swift */,
+				D1BFC6C6B139A348774A4C7F /* DiagnosticCenter.swift */,
 				48208D0266D9A896B46D68B1 /* EmojiColorCommandExecutor.swift */,
 				60C0081EF864A080F9B3B6BA /* FileSearchAccessManager.swift */,
 				39951786BC277283F91CA220 /* HankMain.swift */,
@@ -302,9 +311,11 @@
 				959736DCCE74722BD32281D4 /* Phase3CommandExecutor.swift */,
 				E5618B58CF01024DE35CEAE9 /* SelectionService.swift */,
 				5D3D5F1CA3ECBE24ABCCCDCE /* SettingsWindowController.swift */,
+				ABEEA1C70B86ECC07F129193 /* SmallUtilityExecutor.swift */,
 				0506794231372AE2605E5CBC /* SnippetCommandExecutor.swift */,
 				105C7030FA6B1EF4983711E1 /* SnippetExpansionController.swift */,
 				838E516207AB4F1C395BED83 /* SystemUtilityExecutor.swift */,
+				AC8203671DA348ED376DDCC5 /* UtilityWindows.swift */,
 				571A79E73B5F645E62E7441E /* WelcomeWindowController.swift */,
 				EFA82F373FDBCA0FC2005770 /* WindowLayoutEditorWindowController.swift */,
 			);
@@ -442,6 +453,7 @@
 				C3860C1EDAC8B205D2E992A4 /* ClipboardUtilitiesTests.swift */,
 				42BFA16541FBCF35559B30F7 /* CoreUtilityProviderTests.swift */,
 				5F15560FEFC2E45EB0F8A777 /* EmojiAndColorTests.swift */,
+				975BDFD397CAA9CF04A83ED7 /* SmallUtilitiesTests.swift */,
 				DD43AE218D996A12470B6167 /* SnippetTemplateTests.swift */,
 			);
 			path = HankBuiltinsTests;
@@ -704,6 +716,7 @@
 				C7A68BECB4DEAC6CAC2841EC /* PermissionCenterTests.swift in Sources */,
 				A6F2BDDF97712EBE61A7478A /* RollingExpansionBufferTests.swift in Sources */,
 				F5A72532374A4083563C09FE /* SearchRankingTests.swift in Sources */,
+				52848F6A0DE2D4E3E70A508E /* SmallUtilitiesTests.swift in Sources */,
 				DA4ECF58CAEB690836103BF9 /* SnippetTemplateTests.swift in Sources */,
 				D86E2DED00F2CEB1C61718EC /* WindowGeometryTests.swift in Sources */,
 			);
@@ -728,6 +741,7 @@
 				25B6EB90CAA0BE6A91F8D271 /* ClipboardCommandExecutor.swift in Sources */,
 				B9F930736626D3C1FA996AD2 /* ClipboardPasteService.swift in Sources */,
 				2B82CBCA699593CDD6AAF8A6 /* CommandExecutors.swift in Sources */,
+				910775637689636235F3B83A /* DiagnosticCenter.swift in Sources */,
 				8A0B3AB9963F791FE9865A4F /* EmojiColorCommandExecutor.swift in Sources */,
 				63EB3B09AC74C6D5F6FCCB82 /* FileSearchAccessManager.swift in Sources */,
 				D7754A510F0EAE03877EC743 /* HankMain.swift in Sources */,
@@ -736,9 +750,11 @@
 				E6246CF184048A4C774C6B92 /* Phase3CommandExecutor.swift in Sources */,
 				F697AA94655E5A6C22721B4D /* SelectionService.swift in Sources */,
 				10AFCEB064AE36242C2BAFDD /* SettingsWindowController.swift in Sources */,
+				1A834D5AAA3B4D74A3005AA3 /* SmallUtilityExecutor.swift in Sources */,
 				8AD4405371AA7354F03D2490 /* SnippetCommandExecutor.swift in Sources */,
 				52C5EA5B241CE5ED4043F96A /* SnippetExpansionController.swift in Sources */,
 				F35221845B7B298AEEEDCD78 /* SystemUtilityExecutor.swift in Sources */,
+				BB8864B2A634B1615286C128 /* UtilityWindows.swift in Sources */,
 				03EBD026378AAD25B041C8E5 /* WelcomeWindowController.swift in Sources */,
 				797F5DB371250E36A25D41D0 /* WindowLayoutEditorWindowController.swift in Sources */,
 			);
@@ -797,7 +813,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Resources/Hank.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_APP_SANDBOX = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Resources/Info.plist;
@@ -805,7 +821,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.Hank;
 				PRODUCT_NAME = Hank;
 				SDKROOT = macosx;
@@ -821,6 +837,7 @@
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
 				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_CODE_COVERAGE = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
@@ -846,7 +863,8 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				CODE_SIGN_IDENTITY = "Hank Development";
+				CODE_SIGN_IDENTITY = "Hank Beta";
+				CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO;
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
@@ -880,7 +898,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = App/Resources/Hank.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_DEBUG_DYLIB = NO;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -889,7 +907,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				MARKETING_VERSION = 0.4.0;
+				MARKETING_VERSION = 0.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.Hank;
 				PRODUCT_NAME = Hank;
 				SDKROOT = macosx;

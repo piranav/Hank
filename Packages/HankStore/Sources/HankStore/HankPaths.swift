@@ -56,6 +56,10 @@ public struct HankPaths: Hashable, Sendable {
       at: generatedDataURL,
       withIntermediateDirectories: true
     )
+    try fileManager.createDirectory(
+      at: aiAttachmentsURL,
+      withIntermediateDirectories: true
+    )
   }
 
   public var databaseURL: URL {
@@ -76,6 +80,10 @@ public struct HankPaths: Hashable, Sendable {
 
   public var generatedDataURL: URL {
     caches.appending(path: "Generated Data", directoryHint: .isDirectory)
+  }
+
+  public var aiAttachmentsURL: URL {
+    applicationSupport.appending(path: "AI Attachments", directoryHint: .isDirectory)
   }
 
   public var currencyCacheURL: URL {

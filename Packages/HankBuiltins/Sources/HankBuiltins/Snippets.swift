@@ -19,7 +19,7 @@ public enum SnippetTemplateToken: Hashable, Codable, Sendable {
   case date(format: String, offset: String?)
   case time(format: String, offset: String?)
   case cursor
-  case argument(name: String)
+  case argument(name: String, defaultValue: String?)
   case uuid
   case shell(command: String)
   case selection
@@ -40,13 +40,22 @@ public struct SnippetTemplate: Hashable, Codable, Sendable {
     Array(
       Set(
         tokens.compactMap { token in
-          if case .argument(let name) = token { name } else { nil }
+          if case .argument(let name, _) = token { name } else { nil }
         })
     ).sorted()
   }
 
   public var requiresSelection: Bool {
     tokens.contains(.selection)
+  }
+
+  public var argumentDefaults: [String: String] {
+    tokens.reduce(into: [:]) { result, token in
+      guard case .argument(let name, let defaultValue) = token,
+        let defaultValue
+      else { return }
+      result[name] = defaultValue
+    }
   }
 }
 
@@ -117,12 +126,23 @@ public enum SnippetTemplateParser {
     if content == "date" { return .date(format: "yyyy-MM-dd", offset: nil) }
     if content == "time" { return .time(format: "HH:mm", offset: nil) }
 
+    if content.contains("=") {
+      return try attributeToken(from: content)
+    }
+
     let parts = content.split(separator: ":", maxSplits: 1).map(String.init)
     guard parts.count == 2 else { throw SnippetTemplateError.unknownToken(content) }
     switch parts[0] {
     case "argument":
-      guard !parts[1].isEmpty else { throw SnippetTemplateError.unknownToken(content) }
-      return .argument(name: parts[1])
+      let values = parts[1].split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+        .map(String.init)
+      guard let name = values.first, !name.isEmpty else {
+        throw SnippetTemplateError.unknownToken(content)
+      }
+      return .argument(
+        name: name,
+        defaultValue: values.count > 1 ? values[1] : nil
+      )
     case "shell":
       guard !parts[1].isEmpty else { throw SnippetTemplateError.unknownToken(content) }
       return .shell(command: parts[1])
@@ -134,6 +154,33 @@ public enum SnippetTemplateParser {
       let offset = formatParts.count > 1 ? formatParts[1] : nil
       return parts[0] == "date"
         ? .date(format: format, offset: offset) : .time(format: format, offset: offset)
+    default:
+      throw SnippetTemplateError.unknownToken(content)
+    }
+  }
+
+  private static func attributeToken(from content: String) throws -> SnippetTemplateToken {
+    let name = content.prefix { !$0.isWhitespace }.lowercased()
+    let attributes = Dictionary(
+      uniqueKeysWithValues: content.matches(
+        of: /([A-Za-z][A-Za-z0-9_-]*)\s*=\s*"([^"]*)"/
+      ).map { (String($0.1).lowercased(), String($0.2)) }
+    )
+    switch name {
+    case "argument":
+      guard let argumentName = attributes["name"], !argumentName.isEmpty else {
+        throw SnippetTemplateError.unknownToken(content)
+      }
+      return .argument(name: argumentName, defaultValue: attributes["default"])
+    case "date":
+      return .date(format: attributes["format"] ?? "yyyy-MM-dd", offset: attributes["offset"])
+    case "time":
+      return .time(format: attributes["format"] ?? "HH:mm", offset: attributes["offset"])
+    case "shell":
+      guard let command = attributes["command"], !command.isEmpty else {
+        throw SnippetTemplateError.unknownToken(content)
+      }
+      return .shell(command: command)
     default:
       throw SnippetTemplateError.unknownToken(content)
     }
@@ -190,8 +237,8 @@ public actor SnippetRenderer {
       case .time(let format, let offset):
         output += formatted(context.now, format: format, offset: offset)
       case .cursor: cursorPosition = output.count
-      case .argument(let name):
-        guard let value = context.arguments[name] else {
+      case .argument(let name, let defaultValue):
+        guard let value = context.arguments[name] ?? defaultValue else {
           throw SnippetTemplateError.missingArgument(name)
         }
         output += value

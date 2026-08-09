@@ -87,4 +87,24 @@ public actor CommandActionDispatcher {
     }
     return try await executor.execute(action: action, for: command)
   }
+
+  public func execute(_ invocation: CommandInvocation) async throws -> CommandExecutionResult {
+    if invocation.mode == .captureOnly {
+      guard invocation.command.exposesTextualOutput,
+        invocation.action.role != .destructive
+      else {
+        throw CommandExecutionError.actionFailed(
+          "This command does not expose safe text output to AI.")
+      }
+    }
+    let result = try await execute(action: invocation.action, for: invocation.command)
+    if invocation.mode == .captureOnly, case .textualOutput = result {
+      return result
+    }
+    if invocation.mode == .captureOnly {
+      throw CommandExecutionError.actionFailed(
+        "The command did not return capture-only text output.")
+    }
+    return result
+  }
 }

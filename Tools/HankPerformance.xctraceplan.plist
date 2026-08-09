@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>name</key>
+  <string>Hank launcher and utility acceptance</string>
+  <key>template</key>
+  <string>Time Profiler</string>
+  <key>timeLimit</key>
+  <string>30s</string>
+  <key>signposts</key>
+  <array>
+    <string>HotKeyToFirstFrame</string>
+    <string>LocalSearch</string>
+    <string>FileSearch</string>
+    <string>ClipboardPoll</string>
+    <string>AXWindowAction</string>
+    <string>AXMenuSearch</string>
+  </array>
+  <key>notes</key>
+  <string>Invoke the launcher, file search, a window action, and menu search during the capture. Inspect Hank Points of Interest alongside the Time Profiler recording.</string>
+</dict>
+</plist>

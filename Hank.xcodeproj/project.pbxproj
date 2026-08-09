@@ -1,0 +1,1175 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		03836E8DBD58FD8FBC1D5E1B /* ClipboardUtilitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3860C1EDAC8B205D2E992A4 /* ClipboardUtilitiesTests.swift */; };
+		03EBD026378AAD25B041C8E5 /* WelcomeWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 571A79E73B5F645E62E7441E /* WelcomeWindowController.swift */; };
+		08DB1E6F1726684C535A487F /* AccessibilityCommandsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F65A0940373F54D50F9C4086 /* AccessibilityCommandsTests.swift */; };
+		10AFCEB064AE36242C2BAFDD /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D3D5F1CA3ECBE24ABCCCDCE /* SettingsWindowController.swift */; };
+		16584210DE40FE5502387CE8 /* HankAX in Frameworks */ = {isa = PBXBuildFile; productRef = AE9ADD5279DE2655790380D7 /* HankAX */; };
+		17FEB92DCD9769ABD3E507B6 /* HankKernel in Frameworks */ = {isa = PBXBuildFile; productRef = 30C56C3FAA642722244894B9 /* HankKernel */; };
+		20E37E0895F33E2C48BC29C4 /* HankKernel in Frameworks */ = {isa = PBXBuildFile; productRef = 6053A436FC8CE78AA1E9037D /* HankKernel */; };
+		25B6EB90CAA0BE6A91F8D271 /* ClipboardCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D560B7BB99505099E1DF4368 /* ClipboardCommandExecutor.swift */; };
+		27794AA80E6C07A838828977 /* HankUI in Frameworks */ = {isa = PBXBuildFile; productRef = BEA4527D7E50610EEA7F28C2 /* HankUI */; };
+		29690AC91E70526F0B57B2F7 /* ApplicationBuiltinsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40470AFAD186914485E9E40B /* ApplicationBuiltinsTests.swift */; };
+		2B82CBCA699593CDD6AAF8A6 /* CommandExecutors.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1CA0DA650F4BC66DF428FD8 /* CommandExecutors.swift */; };
+		2D7102A6BED6762A274BBF10 /* HankStore in Frameworks */ = {isa = PBXBuildFile; productRef = 3D39FA7C1F6F1DD66617BF94 /* HankStore */; };
+		2EAF937A83690BC6DDB225D6 /* HankAI in Frameworks */ = {isa = PBXBuildFile; productRef = 8C16031E6AB294EF3520D235 /* HankAI */; };
+		32B59AA7A09F25637047C874 /* HankUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 486454D724F72E29941464D5 /* HankUITests.swift */; };
+		34C33CDA10234A54642094CC /* HankEvents in Frameworks */ = {isa = PBXBuildFile; productRef = F12730D8632F690610BE320E /* HankEvents */; };
+		3518591F2945574F8ACC58D6 /* CalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B516720FDB670BF99B57A50 /* CalculatorTests.swift */; };
+		36A05ABD21A9323C395A916D /* CredentialVaultTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DEDCD693CDD0B9CF514C6EA /* CredentialVaultTests.swift */; };
+		36CFD8B08C20CC5D9634ECD1 /* HotKeyRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A931B627C5AEC746FC5B53F /* HotKeyRecorderTests.swift */; };
+		3C699EC41DAE5AAE6CF719AD /* HankPermissions in Frameworks */ = {isa = PBXBuildFile; productRef = 275CCE783EE835D3E6F60E58 /* HankPermissions */; };
+		49BF0D58B95B0364380B4C3F /* HankWindowing in Frameworks */ = {isa = PBXBuildFile; productRef = 467413D225C99D5BA9878C59 /* HankWindowing */; };
+		52C5EA5B241CE5ED4043F96A /* SnippetExpansionController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 105C7030FA6B1EF4983711E1 /* SnippetExpansionController.swift */; };
+		53E3B7AAC747EDA398DB9E9D /* AIInfrastructureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC4B53202507D0FE1A22F16C /* AIInfrastructureTests.swift */; };
+		569C1BC62F68471E5E6E9C9C /* HankThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC0C37FE88D58A796FCBA40A /* HankThemeTests.swift */; };
+		580B8E4A96DB041B173C9B58 /* MenuSearchProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 812D767B904C3132202F9977 /* MenuSearchProvider.swift */; };
+		5FC54246C40A040EDEBF7556 /* HankSecrets in Frameworks */ = {isa = PBXBuildFile; productRef = A44C6F12B938425837A4A379 /* HankSecrets */; };
+		63EB3B09AC74C6D5F6FCCB82 /* FileSearchAccessManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C0081EF864A080F9B3B6BA /* FileSearchAccessManager.swift */; };
+		6A6C7D0883B5DA4BF8376AAB /* CoreUtilityProviderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42BFA16541FBCF35559B30F7 /* CoreUtilityProviderTests.swift */; };
+		7137C90286B6F428569AFA36 /* HankBuiltins in Frameworks */ = {isa = PBXBuildFile; productRef = 9252882D925398CD81ED68E3 /* HankBuiltins */; };
+		761CAFF912CCF55801029E61 /* HankIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615735B0193CD79DBE0829B8 /* HankIntegrationTests.swift */; };
+		797F5DB371250E36A25D41D0 /* WindowLayoutEditorWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFA82F373FDBCA0FC2005770 /* WindowLayoutEditorWindowController.swift */; };
+		807D218A614691FBB4677C16 /* CommandHotKeyCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70AFB85E27689682DC50F207 /* CommandHotKeyCenterTests.swift */; };
+		8569BCBB54F81ECA3AB0A113 /* HankPermissions in Frameworks */ = {isa = PBXBuildFile; productRef = 432D3E38632F1E1AD08D378A /* HankPermissions */; };
+		8A0B3AB9963F791FE9865A4F /* EmojiColorCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48208D0266D9A896B46D68B1 /* EmojiColorCommandExecutor.swift */; };
+		8AD4405371AA7354F03D2490 /* SnippetCommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0506794231372AE2605E5CBC /* SnippetCommandExecutor.swift */; };
+		931C28E2C1874908C92EB8E8 /* GRDBUsageRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0FDEDF4DDD2639AE562603 /* GRDBUsageRepositoryTests.swift */; };
+		973E9AE07089B37FC400653D /* HankAX in Frameworks */ = {isa = PBXBuildFile; productRef = AE3DD6095225F34AD9CB5BDB /* HankAX */; };
+		9A53CAA046BCC2A8B5785011 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59D8EBE5706154C180E53187 /* AppPreferences.swift */; };
+		A6F2BDDF97712EBE61A7478A /* RollingExpansionBufferTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 162CDE02DC1A9480A62DEB34 /* RollingExpansionBufferTests.swift */; };
+		AA03F1879026961CDE2B9EF4 /* EmojiAndColorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F15560FEFC2E45EB0F8A777 /* EmojiAndColorTests.swift */; };
+		B0C382A6274D3088E4DA5AB8 /* HankStore in Frameworks */ = {isa = PBXBuildFile; productRef = B3CA4AC9F7B14B6FBFB9CFFA /* HankStore */; };
+		B4C7F07B863E8B04C93BDA3C /* AIChatWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3636E5DCDEF2CD843699F5C0 /* AIChatWindowController.swift */; };
+		B66E0818FDF31EB5974D8CD4 /* AICommandSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2502CFA6DF089C82A2ABAAA /* AICommandSupport.swift */; };
+		B9F930736626D3C1FA996AD2 /* ClipboardPasteService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFB5404CE7688804245990CB /* ClipboardPasteService.swift */; };
+		BC40E69A7FA87F3CDB35F397 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 77F03CEA06BC959E3CE3612A /* Assets.xcassets */; };
+		C3024820F0BCB5952BEFE240 /* HankWindowing in Frameworks */ = {isa = PBXBuildFile; productRef = B840FED4283B6394EB8EAC3D /* HankWindowing */; };
+		C6FEDC677B51C8583F913FF4 /* HankSecrets in Frameworks */ = {isa = PBXBuildFile; productRef = 6288557F747DB4B5AB9FE97B /* HankSecrets */; };
+		C7A68BECB4DEAC6CAC2841EC /* PermissionCenterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51C49AA9612698D57F774775 /* PermissionCenterTests.swift */; };
+		D149E236DDA61F46CDF748BF /* LocalAITools.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF929E3D494998EC9C750B4F /* LocalAITools.swift */; };
+		D7754A510F0EAE03877EC743 /* HankMain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39951786BC277283F91CA220 /* HankMain.swift */; };
+		D86E2DED00F2CEB1C61718EC /* WindowGeometryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C9ACA8D26DC80DCAE4BF487 /* WindowGeometryTests.swift */; };
+		DA4ECF58CAEB690836103BF9 /* SnippetTemplateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD43AE218D996A12470B6167 /* SnippetTemplateTests.swift */; };
+		E6246CF184048A4C774C6B92 /* Phase3CommandExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 959736DCCE74722BD32281D4 /* Phase3CommandExecutor.swift */; };
+		E6C9FB99812FBB2C3F46A1DF /* AppCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40ADB13662EE3FDF925A2F2C /* AppCoordinator.swift */; };
+		EE07F1E2CCDE521D1F7684B4 /* HankUI in Frameworks */ = {isa = PBXBuildFile; productRef = DDA1B766A1E3E8EB51789A87 /* HankUI */; };
+		F35221845B7B298AEEEDCD78 /* SystemUtilityExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 838E516207AB4F1C395BED83 /* SystemUtilityExecutor.swift */; };
+		F3938B21D341034CBD828D48 /* HankAI in Frameworks */ = {isa = PBXBuildFile; productRef = 2AAD0DBA4B608227ADF95250 /* HankAI */; };
+		F53B6AC1650C016EAA0914BE /* HankBuiltins in Frameworks */ = {isa = PBXBuildFile; productRef = 46FB8CAF67E9C718A1C468EA /* HankBuiltins */; };
+		F5A72532374A4083563C09FE /* SearchRankingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6C7056FA19A755E0FCFC66D /* SearchRankingTests.swift */; };
+		F697AA94655E5A6C22721B4D /* SelectionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5618B58CF01024DE35CEAE9 /* SelectionService.swift */; };
+		FEB63DB0F8D6DD415B3F7C45 /* HankEvents in Frameworks */ = {isa = PBXBuildFile; productRef = 6A2B8DFA6E7514C458D3827A /* HankEvents */; };
+		FFF4DA3AC7B6616955D82524 /* HotKeyAndRegistryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3311C4BDDCA2027F9840721E /* HotKeyAndRegistryTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		BDBE21457BACE5349F2536D5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C5AB72CDE8BD2DEA0DA35D36 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 272473BCFC9718775A0E5EB8;
+			remoteInfo = Hank;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		035E088BA24C723827486EFB /* HankSecrets */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankSecrets; path = Packages/HankSecrets; sourceTree = SOURCE_ROOT; };
+		0506794231372AE2605E5CBC /* SnippetCommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetCommandExecutor.swift; sourceTree = "<group>"; };
+		0A931B627C5AEC746FC5B53F /* HotKeyRecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyRecorderTests.swift; sourceTree = "<group>"; };
+		105C7030FA6B1EF4983711E1 /* SnippetExpansionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetExpansionController.swift; sourceTree = "<group>"; };
+		162CDE02DC1A9480A62DEB34 /* RollingExpansionBufferTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RollingExpansionBufferTests.swift; sourceTree = "<group>"; };
+		1B0F7EA5A8A3EA520D67F0C6 /* HankUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HankUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		1CF35B2D102FAB0011724866 /* HankWindowing */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankWindowing; path = Packages/HankWindowing; sourceTree = SOURCE_ROOT; };
+		1F5862FE5F366F8DC06594A3 /* HankKernel */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankKernel; path = Packages/HankKernel; sourceTree = SOURCE_ROOT; };
+		2B516720FDB670BF99B57A50 /* CalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorTests.swift; sourceTree = "<group>"; };
+		3311C4BDDCA2027F9840721E /* HotKeyAndRegistryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotKeyAndRegistryTests.swift; sourceTree = "<group>"; };
+		3636E5DCDEF2CD843699F5C0 /* AIChatWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIChatWindowController.swift; sourceTree = "<group>"; };
+		38038D55FF8BCD84F0E964C2 /* Hank.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Hank.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		39951786BC277283F91CA220 /* HankMain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HankMain.swift; sourceTree = "<group>"; };
+		40470AFAD186914485E9E40B /* ApplicationBuiltinsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationBuiltinsTests.swift; sourceTree = "<group>"; };
+		40ADB13662EE3FDF925A2F2C /* AppCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCoordinator.swift; sourceTree = "<group>"; };
+		42BFA16541FBCF35559B30F7 /* CoreUtilityProviderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreUtilityProviderTests.swift; sourceTree = "<group>"; };
+		48208D0266D9A896B46D68B1 /* EmojiColorCommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiColorCommandExecutor.swift; sourceTree = "<group>"; };
+		486454D724F72E29941464D5 /* HankUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HankUITests.swift; sourceTree = "<group>"; };
+		51C49AA9612698D57F774775 /* PermissionCenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionCenterTests.swift; sourceTree = "<group>"; };
+		544736D4FADC7C75C6B0A9D8 /* HankPermissions */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankPermissions; path = Packages/HankPermissions; sourceTree = SOURCE_ROOT; };
+		571A79E73B5F645E62E7441E /* WelcomeWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeWindowController.swift; sourceTree = "<group>"; };
+		598E3E3C62B07D6A1A463F4D /* HankStore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankStore; path = Packages/HankStore; sourceTree = SOURCE_ROOT; };
+		59D8EBE5706154C180E53187 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
+		5D3D5F1CA3ECBE24ABCCCDCE /* SettingsWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowController.swift; sourceTree = "<group>"; };
+		5DEDCD693CDD0B9CF514C6EA /* CredentialVaultTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CredentialVaultTests.swift; sourceTree = "<group>"; };
+		5E30896C8905DD1FE92D48CC /* HankAX */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankAX; path = Packages/HankAX; sourceTree = SOURCE_ROOT; };
+		5F15560FEFC2E45EB0F8A777 /* EmojiAndColorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiAndColorTests.swift; sourceTree = "<group>"; };
+		60C0081EF864A080F9B3B6BA /* FileSearchAccessManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSearchAccessManager.swift; sourceTree = "<group>"; };
+		615735B0193CD79DBE0829B8 /* HankIntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HankIntegrationTests.swift; sourceTree = "<group>"; };
+		6C9ACA8D26DC80DCAE4BF487 /* WindowGeometryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowGeometryTests.swift; sourceTree = "<group>"; };
+		70AFB85E27689682DC50F207 /* CommandHotKeyCenterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandHotKeyCenterTests.swift; sourceTree = "<group>"; };
+		77F03CEA06BC959E3CE3612A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		812D767B904C3132202F9977 /* MenuSearchProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuSearchProvider.swift; sourceTree = "<group>"; };
+		838E516207AB4F1C395BED83 /* SystemUtilityExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemUtilityExecutor.swift; sourceTree = "<group>"; };
+		959736DCCE74722BD32281D4 /* Phase3CommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Phase3CommandExecutor.swift; sourceTree = "<group>"; };
+		A182B0649F76C304EB8504AB /* HankUI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankUI; path = Packages/HankUI; sourceTree = SOURCE_ROOT; };
+		B2502CFA6DF089C82A2ABAAA /* AICommandSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AICommandSupport.swift; sourceTree = "<group>"; };
+		BC0C37FE88D58A796FCBA40A /* HankThemeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HankThemeTests.swift; sourceTree = "<group>"; };
+		C3860C1EDAC8B205D2E992A4 /* ClipboardUtilitiesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardUtilitiesTests.swift; sourceTree = "<group>"; };
+		C6C7056FA19A755E0FCFC66D /* SearchRankingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRankingTests.swift; sourceTree = "<group>"; };
+		CDA67223D13CEFEF72BDCD25 /* HankBuiltins */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankBuiltins; path = Packages/HankBuiltins; sourceTree = SOURCE_ROOT; };
+		D2492198A975E1C8FC2CCFBC /* HankTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = HankTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		D31B94492DD7449F523ADE53 /* HankAI */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankAI; path = Packages/HankAI; sourceTree = SOURCE_ROOT; };
+		D560B7BB99505099E1DF4368 /* ClipboardCommandExecutor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardCommandExecutor.swift; sourceTree = "<group>"; };
+		DC0FDEDF4DDD2639AE562603 /* GRDBUsageRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GRDBUsageRepositoryTests.swift; sourceTree = "<group>"; };
+		DD43AE218D996A12470B6167 /* SnippetTemplateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SnippetTemplateTests.swift; sourceTree = "<group>"; };
+		DF929E3D494998EC9C750B4F /* LocalAITools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAITools.swift; sourceTree = "<group>"; };
+		DFB5404CE7688804245990CB /* ClipboardPasteService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardPasteService.swift; sourceTree = "<group>"; };
+		E1C94D52A1EA5219FD91CEC3 /* HankEvents */ = {isa = PBXFileReference; lastKnownFileType = folder; name = HankEvents; path = Packages/HankEvents; sourceTree = SOURCE_ROOT; };
+		E5618B58CF01024DE35CEAE9 /* SelectionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectionService.swift; sourceTree = "<group>"; };
+		EFA82F373FDBCA0FC2005770 /* WindowLayoutEditorWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowLayoutEditorWindowController.swift; sourceTree = "<group>"; };
+		F1CA0DA650F4BC66DF428FD8 /* CommandExecutors.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandExecutors.swift; sourceTree = "<group>"; };
+		F65A0940373F54D50F9C4086 /* AccessibilityCommandsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessibilityCommandsTests.swift; sourceTree = "<group>"; };
+		FC4B53202507D0FE1A22F16C /* AIInfrastructureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AIInfrastructureTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4169DDFE65754522C56512D7 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F3938B21D341034CBD828D48 /* HankAI in Frameworks */,
+				16584210DE40FE5502387CE8 /* HankAX in Frameworks */,
+				F53B6AC1650C016EAA0914BE /* HankBuiltins in Frameworks */,
+				FEB63DB0F8D6DD415B3F7C45 /* HankEvents in Frameworks */,
+				20E37E0895F33E2C48BC29C4 /* HankKernel in Frameworks */,
+				8569BCBB54F81ECA3AB0A113 /* HankPermissions in Frameworks */,
+				5FC54246C40A040EDEBF7556 /* HankSecrets in Frameworks */,
+				B0C382A6274D3088E4DA5AB8 /* HankStore in Frameworks */,
+				EE07F1E2CCDE521D1F7684B4 /* HankUI in Frameworks */,
+				49BF0D58B95B0364380B4C3F /* HankWindowing in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E19C09C152A38CF524CA67C0 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2EAF937A83690BC6DDB225D6 /* HankAI in Frameworks */,
+				973E9AE07089B37FC400653D /* HankAX in Frameworks */,
+				7137C90286B6F428569AFA36 /* HankBuiltins in Frameworks */,
+				34C33CDA10234A54642094CC /* HankEvents in Frameworks */,
+				17FEB92DCD9769ABD3E507B6 /* HankKernel in Frameworks */,
+				3C699EC41DAE5AAE6CF719AD /* HankPermissions in Frameworks */,
+				C6FEDC677B51C8583F913FF4 /* HankSecrets in Frameworks */,
+				2D7102A6BED6762A274BBF10 /* HankStore in Frameworks */,
+				27794AA80E6C07A838828977 /* HankUI in Frameworks */,
+				C3024820F0BCB5952BEFE240 /* HankWindowing in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		05062D97ABFEB1F23193F45E /* HankWindowingTests */ = {
+			isa = PBXGroup;
+			children = (
+				70AFB85E27689682DC50F207 /* CommandHotKeyCenterTests.swift */,
+				0A931B627C5AEC746FC5B53F /* HotKeyRecorderTests.swift */,
+			);
+			path = HankWindowingTests;
+			sourceTree = "<group>";
+		};
+		0636C9834281A7606E480DEA /* HankSecretsTests */ = {
+			isa = PBXGroup;
+			children = (
+				5DEDCD693CDD0B9CF514C6EA /* CredentialVaultTests.swift */,
+			);
+			path = HankSecretsTests;
+			sourceTree = "<group>";
+		};
+		09FC23176F35C7CC06364704 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D9620388262534598F93A99C /* Resources */,
+				55CCB197F36043B6B4696DA7 /* Sources */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		157435C38FE74E7601C3F784 /* HankBuiltins */ = {
+			isa = PBXGroup;
+			children = (
+				9065D6C9F3DFBC97E8C75CCA /* Tests */,
+			);
+			path = HankBuiltins;
+			sourceTree = "<group>";
+		};
+		20E57C0D7E8F703143ABF209 /* HankEventsTests */ = {
+			isa = PBXGroup;
+			children = (
+				162CDE02DC1A9480A62DEB34 /* RollingExpansionBufferTests.swift */,
+			);
+			path = HankEventsTests;
+			sourceTree = "<group>";
+		};
+		25047AD93EC2578CE8125E8C /* HankStore */ = {
+			isa = PBXGroup;
+			children = (
+				8137EDFD53B839D0D36B216F /* Tests */,
+			);
+			path = HankStore;
+			sourceTree = "<group>";
+		};
+		3B9D75D1D15ACA7F320BAD50 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				3DA423412EA10C5F0669478F /* HankAI */,
+				C428D2599996169CB14A97A6 /* HankAX */,
+				157435C38FE74E7601C3F784 /* HankBuiltins */,
+				64A7FA88D4F911DE6B027EA4 /* HankEvents */,
+				9F2726EF510C023C615B9F1B /* HankKernel */,
+				8ADC077EDF7D99460E3B186A /* HankPermissions */,
+				52C6CD1064E41C895180453E /* HankSecrets */,
+				25047AD93EC2578CE8125E8C /* HankStore */,
+				8179B472534F29A231B8EB70 /* HankUI */,
+				B112EDA8D42BBD11B83F3241 /* HankWindowing */,
+				D31B94492DD7449F523ADE53 /* HankAI */,
+				5E30896C8905DD1FE92D48CC /* HankAX */,
+				CDA67223D13CEFEF72BDCD25 /* HankBuiltins */,
+				E1C94D52A1EA5219FD91CEC3 /* HankEvents */,
+				1F5862FE5F366F8DC06594A3 /* HankKernel */,
+				544736D4FADC7C75C6B0A9D8 /* HankPermissions */,
+				035E088BA24C723827486EFB /* HankSecrets */,
+				598E3E3C62B07D6A1A463F4D /* HankStore */,
+				A182B0649F76C304EB8504AB /* HankUI */,
+				1CF35B2D102FAB0011724866 /* HankWindowing */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		3C1981CF10A791FFA798A777 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				C211D418511F4189FEF63810 /* HankUITests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		3CE609D601FEA9FA8E504F88 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				0636C9834281A7606E480DEA /* HankSecretsTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		3DA423412EA10C5F0669478F /* HankAI */ = {
+			isa = PBXGroup;
+			children = (
+				6A21D15BFD8A23E8A00F23BA /* Tests */,
+			);
+			path = HankAI;
+			sourceTree = "<group>";
+		};
+		52C6CD1064E41C895180453E /* HankSecrets */ = {
+			isa = PBXGroup;
+			children = (
+				3CE609D601FEA9FA8E504F88 /* Tests */,
+			);
+			path = HankSecrets;
+			sourceTree = "<group>";
+		};
+		55CCB197F36043B6B4696DA7 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				3636E5DCDEF2CD843699F5C0 /* AIChatWindowController.swift */,
+				B2502CFA6DF089C82A2ABAAA /* AICommandSupport.swift */,
+				40ADB13662EE3FDF925A2F2C /* AppCoordinator.swift */,
+				59D8EBE5706154C180E53187 /* AppPreferences.swift */,
+				D560B7BB99505099E1DF4368 /* ClipboardCommandExecutor.swift */,
+				DFB5404CE7688804245990CB /* ClipboardPasteService.swift */,
+				F1CA0DA650F4BC66DF428FD8 /* CommandExecutors.swift */,
+				48208D0266D9A896B46D68B1 /* EmojiColorCommandExecutor.swift */,
+				60C0081EF864A080F9B3B6BA /* FileSearchAccessManager.swift */,
+				39951786BC277283F91CA220 /* HankMain.swift */,
+				DF929E3D494998EC9C750B4F /* LocalAITools.swift */,
+				812D767B904C3132202F9977 /* MenuSearchProvider.swift */,
+				959736DCCE74722BD32281D4 /* Phase3CommandExecutor.swift */,
+				E5618B58CF01024DE35CEAE9 /* SelectionService.swift */,
+				5D3D5F1CA3ECBE24ABCCCDCE /* SettingsWindowController.swift */,
+				0506794231372AE2605E5CBC /* SnippetCommandExecutor.swift */,
+				105C7030FA6B1EF4983711E1 /* SnippetExpansionController.swift */,
+				838E516207AB4F1C395BED83 /* SystemUtilityExecutor.swift */,
+				571A79E73B5F645E62E7441E /* WelcomeWindowController.swift */,
+				EFA82F373FDBCA0FC2005770 /* WindowLayoutEditorWindowController.swift */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		5E1DCB03E4F7BB71E34EA4AF /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				600791F34CE1331CFCA0419B /* HankKernelTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		5F77C889D3CC0B0B690758E8 /* HankAITests */ = {
+			isa = PBXGroup;
+			children = (
+				FC4B53202507D0FE1A22F16C /* AIInfrastructureTests.swift */,
+			);
+			path = HankAITests;
+			sourceTree = "<group>";
+		};
+		600791F34CE1331CFCA0419B /* HankKernelTests */ = {
+			isa = PBXGroup;
+			children = (
+				3311C4BDDCA2027F9840721E /* HotKeyAndRegistryTests.swift */,
+				C6C7056FA19A755E0FCFC66D /* SearchRankingTests.swift */,
+			);
+			path = HankKernelTests;
+			sourceTree = "<group>";
+		};
+		6163D63D125241E218492782 /* HankPermissionsTests */ = {
+			isa = PBXGroup;
+			children = (
+				51C49AA9612698D57F774775 /* PermissionCenterTests.swift */,
+			);
+			path = HankPermissionsTests;
+			sourceTree = "<group>";
+		};
+		6233B100040878D0FE17F524 /* HankAXTests */ = {
+			isa = PBXGroup;
+			children = (
+				6C9ACA8D26DC80DCAE4BF487 /* WindowGeometryTests.swift */,
+			);
+			path = HankAXTests;
+			sourceTree = "<group>";
+		};
+		64A7FA88D4F911DE6B027EA4 /* HankEvents */ = {
+			isa = PBXGroup;
+			children = (
+				D64314A62B1D45C8864CA64C /* Tests */,
+			);
+			path = HankEvents;
+			sourceTree = "<group>";
+		};
+		696FF70B69E7E24D5484D58D /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				6233B100040878D0FE17F524 /* HankAXTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		69EF036D327CD5094ADF27D9 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				6163D63D125241E218492782 /* HankPermissionsTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		6A21D15BFD8A23E8A00F23BA /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				5F77C889D3CC0B0B690758E8 /* HankAITests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		6BB871B0DD2D92376155066F /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				AEA70D712F62DAA050FF2DC9 /* HankIntegrationTests */,
+				757FE26F8D8E028A60CD05DA /* HankUITests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		757FE26F8D8E028A60CD05DA /* HankUITests */ = {
+			isa = PBXGroup;
+			children = (
+				486454D724F72E29941464D5 /* HankUITests.swift */,
+			);
+			path = HankUITests;
+			sourceTree = "<group>";
+		};
+		7F0625AD2B3AFC0177AADDC5 /* HankStoreTests */ = {
+			isa = PBXGroup;
+			children = (
+				DC0FDEDF4DDD2639AE562603 /* GRDBUsageRepositoryTests.swift */,
+			);
+			path = HankStoreTests;
+			sourceTree = "<group>";
+		};
+		8137EDFD53B839D0D36B216F /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				7F0625AD2B3AFC0177AADDC5 /* HankStoreTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		8179B472534F29A231B8EB70 /* HankUI */ = {
+			isa = PBXGroup;
+			children = (
+				3C1981CF10A791FFA798A777 /* Tests */,
+			);
+			path = HankUI;
+			sourceTree = "<group>";
+		};
+		8ADC077EDF7D99460E3B186A /* HankPermissions */ = {
+			isa = PBXGroup;
+			children = (
+				69EF036D327CD5094ADF27D9 /* Tests */,
+			);
+			path = HankPermissions;
+			sourceTree = "<group>";
+		};
+		8C88F51BF4A59743E62FFC61 /* HankBuiltinsTests */ = {
+			isa = PBXGroup;
+			children = (
+				F65A0940373F54D50F9C4086 /* AccessibilityCommandsTests.swift */,
+				40470AFAD186914485E9E40B /* ApplicationBuiltinsTests.swift */,
+				2B516720FDB670BF99B57A50 /* CalculatorTests.swift */,
+				C3860C1EDAC8B205D2E992A4 /* ClipboardUtilitiesTests.swift */,
+				42BFA16541FBCF35559B30F7 /* CoreUtilityProviderTests.swift */,
+				5F15560FEFC2E45EB0F8A777 /* EmojiAndColorTests.swift */,
+				DD43AE218D996A12470B6167 /* SnippetTemplateTests.swift */,
+			);
+			path = HankBuiltinsTests;
+			sourceTree = "<group>";
+		};
+		9065D6C9F3DFBC97E8C75CCA /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				8C88F51BF4A59743E62FFC61 /* HankBuiltinsTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		9F2726EF510C023C615B9F1B /* HankKernel */ = {
+			isa = PBXGroup;
+			children = (
+				5E1DCB03E4F7BB71E34EA4AF /* Tests */,
+			);
+			path = HankKernel;
+			sourceTree = "<group>";
+		};
+		AEA70D712F62DAA050FF2DC9 /* HankIntegrationTests */ = {
+			isa = PBXGroup;
+			children = (
+				615735B0193CD79DBE0829B8 /* HankIntegrationTests.swift */,
+			);
+			path = HankIntegrationTests;
+			sourceTree = "<group>";
+		};
+		B112EDA8D42BBD11B83F3241 /* HankWindowing */ = {
+			isa = PBXGroup;
+			children = (
+				FE5E493C39EEC07533FDF278 /* Tests */,
+			);
+			path = HankWindowing;
+			sourceTree = "<group>";
+		};
+		B6472916F21A9BBB70AC60AB = {
+			isa = PBXGroup;
+			children = (
+				09FC23176F35C7CC06364704 /* App */,
+				3B9D75D1D15ACA7F320BAD50 /* Packages */,
+				6BB871B0DD2D92376155066F /* Tests */,
+				BE24F67C3CE997ECD5C38676 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BE24F67C3CE997ECD5C38676 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				38038D55FF8BCD84F0E964C2 /* Hank.app */,
+				D2492198A975E1C8FC2CCFBC /* HankTests.xctest */,
+				1B0F7EA5A8A3EA520D67F0C6 /* HankUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C211D418511F4189FEF63810 /* HankUITests */ = {
+			isa = PBXGroup;
+			children = (
+				BC0C37FE88D58A796FCBA40A /* HankThemeTests.swift */,
+			);
+			path = HankUITests;
+			sourceTree = "<group>";
+		};
+		C428D2599996169CB14A97A6 /* HankAX */ = {
+			isa = PBXGroup;
+			children = (
+				696FF70B69E7E24D5484D58D /* Tests */,
+			);
+			path = HankAX;
+			sourceTree = "<group>";
+		};
+		D64314A62B1D45C8864CA64C /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				20E57C0D7E8F703143ABF209 /* HankEventsTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		D9620388262534598F93A99C /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				77F03CEA06BC959E3CE3612A /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		FE5E493C39EEC07533FDF278 /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				05062D97ABFEB1F23193F45E /* HankWindowingTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		272473BCFC9718775A0E5EB8 /* Hank */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB79ED1DA4750EC6C7FAA592 /* Build configuration list for PBXNativeTarget "Hank" */;
+			buildPhases = (
+				E6524441FE1E099D755E34AF /* Sources */,
+				704DC84195FACD49D9D3B4BD /* Resources */,
+				4169DDFE65754522C56512D7 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Hank;
+			packageProductDependencies = (
+				2AAD0DBA4B608227ADF95250 /* HankAI */,
+				AE9ADD5279DE2655790380D7 /* HankAX */,
+				46FB8CAF67E9C718A1C468EA /* HankBuiltins */,
+				6A2B8DFA6E7514C458D3827A /* HankEvents */,
+				6053A436FC8CE78AA1E9037D /* HankKernel */,
+				432D3E38632F1E1AD08D378A /* HankPermissions */,
+				A44C6F12B938425837A4A379 /* HankSecrets */,
+				B3CA4AC9F7B14B6FBFB9CFFA /* HankStore */,
+				DDA1B766A1E3E8EB51789A87 /* HankUI */,
+				467413D225C99D5BA9878C59 /* HankWindowing */,
+			);
+			productName = Hank;
+			productReference = 38038D55FF8BCD84F0E964C2 /* Hank.app */;
+			productType = "com.apple.product-type.application";
+		};
+		6F87959D1C87410186BBA09B /* HankTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6C9FEA56058FC08FF7EC9BD9 /* Build configuration list for PBXNativeTarget "HankTests" */;
+			buildPhases = (
+				134FBD5C4935F2201D385220 /* Sources */,
+				E19C09C152A38CF524CA67C0 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HankTests;
+			packageProductDependencies = (
+				8C16031E6AB294EF3520D235 /* HankAI */,
+				AE3DD6095225F34AD9CB5BDB /* HankAX */,
+				9252882D925398CD81ED68E3 /* HankBuiltins */,
+				F12730D8632F690610BE320E /* HankEvents */,
+				30C56C3FAA642722244894B9 /* HankKernel */,
+				275CCE783EE835D3E6F60E58 /* HankPermissions */,
+				6288557F747DB4B5AB9FE97B /* HankSecrets */,
+				3D39FA7C1F6F1DD66617BF94 /* HankStore */,
+				BEA4527D7E50610EEA7F28C2 /* HankUI */,
+				B840FED4283B6394EB8EAC3D /* HankWindowing */,
+			);
+			productName = HankTests;
+			productReference = D2492198A975E1C8FC2CCFBC /* HankTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		97316421B5086D154AA8F5A9 /* HankUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CFC82541E5C91A0E7239B735 /* Build configuration list for PBXNativeTarget "HankUITests" */;
+			buildPhases = (
+				B450ABD07E56E969DC9E3941 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6994AF40CCF2845194371CDA /* PBXTargetDependency */,
+			);
+			name = HankUITests;
+			packageProductDependencies = (
+			);
+			productName = HankUITests;
+			productReference = 1B0F7EA5A8A3EA520D67F0C6 /* HankUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C5AB72CDE8BD2DEA0DA35D36 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					272473BCFC9718775A0E5EB8 = {
+						ProvisioningStyle = Manual;
+					};
+					6F87959D1C87410186BBA09B = {
+						ProvisioningStyle = Manual;
+					};
+					97316421B5086D154AA8F5A9 = {
+						ProvisioningStyle = Manual;
+						TestTargetID = 272473BCFC9718775A0E5EB8;
+					};
+				};
+			};
+			buildConfigurationList = 560965557A4FD00F3166892B /* Build configuration list for PBXProject "Hank" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = B6472916F21A9BBB70AC60AB;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				3A9F6FD79600D1C0BB9CE9B2 /* XCLocalSwiftPackageReference "Packages/HankAI" */,
+				5281540A68A7D9451836A90B /* XCLocalSwiftPackageReference "Packages/HankAX" */,
+				9E7EBBE09D900FCDF4008AA7 /* XCLocalSwiftPackageReference "Packages/HankBuiltins" */,
+				677F52649D8530DFE738B3DF /* XCLocalSwiftPackageReference "Packages/HankEvents" */,
+				9A58C240F1776AFE49F6A997 /* XCLocalSwiftPackageReference "Packages/HankKernel" */,
+				93D43D8EE946E9AE4CBC58AF /* XCLocalSwiftPackageReference "Packages/HankPermissions" */,
+				2F934E88FFBFAD8B3B141664 /* XCLocalSwiftPackageReference "Packages/HankSecrets" */,
+				D9236348532EEB17C3EB5BB2 /* XCLocalSwiftPackageReference "Packages/HankStore" */,
+				EC61A8DAECD0F5F921AE7AD7 /* XCLocalSwiftPackageReference "Packages/HankUI" */,
+				7CE60CB2DD2EA1116FBDDB12 /* XCLocalSwiftPackageReference "Packages/HankWindowing" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BE24F67C3CE997ECD5C38676 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				272473BCFC9718775A0E5EB8 /* Hank */,
+				97316421B5086D154AA8F5A9 /* HankUITests */,
+				6F87959D1C87410186BBA09B /* HankTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		704DC84195FACD49D9D3B4BD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BC40E69A7FA87F3CDB35F397 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		134FBD5C4935F2201D385220 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				53E3B7AAC747EDA398DB9E9D /* AIInfrastructureTests.swift in Sources */,
+				08DB1E6F1726684C535A487F /* AccessibilityCommandsTests.swift in Sources */,
+				29690AC91E70526F0B57B2F7 /* ApplicationBuiltinsTests.swift in Sources */,
+				3518591F2945574F8ACC58D6 /* CalculatorTests.swift in Sources */,
+				03836E8DBD58FD8FBC1D5E1B /* ClipboardUtilitiesTests.swift in Sources */,
+				807D218A614691FBB4677C16 /* CommandHotKeyCenterTests.swift in Sources */,
+				6A6C7D0883B5DA4BF8376AAB /* CoreUtilityProviderTests.swift in Sources */,
+				36A05ABD21A9323C395A916D /* CredentialVaultTests.swift in Sources */,
+				AA03F1879026961CDE2B9EF4 /* EmojiAndColorTests.swift in Sources */,
+				931C28E2C1874908C92EB8E8 /* GRDBUsageRepositoryTests.swift in Sources */,
+				761CAFF912CCF55801029E61 /* HankIntegrationTests.swift in Sources */,
+				569C1BC62F68471E5E6E9C9C /* HankThemeTests.swift in Sources */,
+				FFF4DA3AC7B6616955D82524 /* HotKeyAndRegistryTests.swift in Sources */,
+				36CFD8B08C20CC5D9634ECD1 /* HotKeyRecorderTests.swift in Sources */,
+				C7A68BECB4DEAC6CAC2841EC /* PermissionCenterTests.swift in Sources */,
+				A6F2BDDF97712EBE61A7478A /* RollingExpansionBufferTests.swift in Sources */,
+				F5A72532374A4083563C09FE /* SearchRankingTests.swift in Sources */,
+				DA4ECF58CAEB690836103BF9 /* SnippetTemplateTests.swift in Sources */,
+				D86E2DED00F2CEB1C61718EC /* WindowGeometryTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B450ABD07E56E969DC9E3941 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				32B59AA7A09F25637047C874 /* HankUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E6524441FE1E099D755E34AF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B4C7F07B863E8B04C93BDA3C /* AIChatWindowController.swift in Sources */,
+				B66E0818FDF31EB5974D8CD4 /* AICommandSupport.swift in Sources */,
+				E6C9FB99812FBB2C3F46A1DF /* AppCoordinator.swift in Sources */,
+				9A53CAA046BCC2A8B5785011 /* AppPreferences.swift in Sources */,
+				25B6EB90CAA0BE6A91F8D271 /* ClipboardCommandExecutor.swift in Sources */,
+				B9F930736626D3C1FA996AD2 /* ClipboardPasteService.swift in Sources */,
+				2B82CBCA699593CDD6AAF8A6 /* CommandExecutors.swift in Sources */,
+				8A0B3AB9963F791FE9865A4F /* EmojiColorCommandExecutor.swift in Sources */,
+				63EB3B09AC74C6D5F6FCCB82 /* FileSearchAccessManager.swift in Sources */,
+				D7754A510F0EAE03877EC743 /* HankMain.swift in Sources */,
+				D149E236DDA61F46CDF748BF /* LocalAITools.swift in Sources */,
+				580B8E4A96DB041B173C9B58 /* MenuSearchProvider.swift in Sources */,
+				E6246CF184048A4C774C6B92 /* Phase3CommandExecutor.swift in Sources */,
+				F697AA94655E5A6C22721B4D /* SelectionService.swift in Sources */,
+				10AFCEB064AE36242C2BAFDD /* SettingsWindowController.swift in Sources */,
+				8AD4405371AA7354F03D2490 /* SnippetCommandExecutor.swift in Sources */,
+				52C5EA5B241CE5ED4043F96A /* SnippetExpansionController.swift in Sources */,
+				F35221845B7B298AEEEDCD78 /* SystemUtilityExecutor.swift in Sources */,
+				03EBD026378AAD25B041C8E5 /* WelcomeWindowController.swift in Sources */,
+				797F5DB371250E36A25D41D0 /* WindowLayoutEditorWindowController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6994AF40CCF2845194371CDA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 272473BCFC9718775A0E5EB8 /* Hank */;
+			targetProxy = BDBE21457BACE5349F2536D5 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		322DCB4FD3C7DD6310547985 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "Hank Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.HankTests;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		8F90E8FF313CC1F684F703CC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "Hank Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.HankTests;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		AE45573B69D6B7F98EE9C2E1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Resources/Hank.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 4;
+				ENABLE_APP_SANDBOX = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.Hank;
+				PRODUCT_NAME = Hank;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		B552B1064D92E1F181364EA7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Hank Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		CB4007BA807E964FCD1605F3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/Resources/Hank.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 4;
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.4.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.Hank;
+				PRODUCT_NAME = Hank;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		D4E6BA080A1B735803E3A752 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = arm64;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Hank Development";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		E7ACFAEA275D5F7119BD570F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "Hank Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.HankUITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = Hank;
+			};
+			name = Debug;
+		};
+		FE4B07D6BA9AA926D56293BC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "Hank Development";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.piranav.HankUITests;
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = Hank;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		560965557A4FD00F3166892B /* Build configuration list for PBXProject "Hank" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D4E6BA080A1B735803E3A752 /* Debug */,
+				B552B1064D92E1F181364EA7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6C9FEA56058FC08FF7EC9BD9 /* Build configuration list for PBXNativeTarget "HankTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				322DCB4FD3C7DD6310547985 /* Debug */,
+				8F90E8FF313CC1F684F703CC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CB79ED1DA4750EC6C7FAA592 /* Build configuration list for PBXNativeTarget "Hank" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB4007BA807E964FCD1605F3 /* Debug */,
+				AE45573B69D6B7F98EE9C2E1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		CFC82541E5C91A0E7239B735 /* Build configuration list for PBXNativeTarget "HankUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E7ACFAEA275D5F7119BD570F /* Debug */,
+				FE4B07D6BA9AA926D56293BC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		2F934E88FFBFAD8B3B141664 /* XCLocalSwiftPackageReference "Packages/HankSecrets" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankSecrets;
+		};
+		3A9F6FD79600D1C0BB9CE9B2 /* XCLocalSwiftPackageReference "Packages/HankAI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankAI;
+		};
+		5281540A68A7D9451836A90B /* XCLocalSwiftPackageReference "Packages/HankAX" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankAX;
+		};
+		677F52649D8530DFE738B3DF /* XCLocalSwiftPackageReference "Packages/HankEvents" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankEvents;
+		};
+		7CE60CB2DD2EA1116FBDDB12 /* XCLocalSwiftPackageReference "Packages/HankWindowing" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankWindowing;
+		};
+		93D43D8EE946E9AE4CBC58AF /* XCLocalSwiftPackageReference "Packages/HankPermissions" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankPermissions;
+		};
+		9A58C240F1776AFE49F6A997 /* XCLocalSwiftPackageReference "Packages/HankKernel" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankKernel;
+		};
+		9E7EBBE09D900FCDF4008AA7 /* XCLocalSwiftPackageReference "Packages/HankBuiltins" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankBuiltins;
+		};
+		D9236348532EEB17C3EB5BB2 /* XCLocalSwiftPackageReference "Packages/HankStore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankStore;
+		};
+		EC61A8DAECD0F5F921AE7AD7 /* XCLocalSwiftPackageReference "Packages/HankUI" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/HankUI;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		275CCE783EE835D3E6F60E58 /* HankPermissions */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankPermissions;
+		};
+		2AAD0DBA4B608227ADF95250 /* HankAI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankAI;
+		};
+		30C56C3FAA642722244894B9 /* HankKernel */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankKernel;
+		};
+		3D39FA7C1F6F1DD66617BF94 /* HankStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankStore;
+		};
+		432D3E38632F1E1AD08D378A /* HankPermissions */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankPermissions;
+		};
+		467413D225C99D5BA9878C59 /* HankWindowing */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankWindowing;
+		};
+		46FB8CAF67E9C718A1C468EA /* HankBuiltins */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankBuiltins;
+		};
+		6053A436FC8CE78AA1E9037D /* HankKernel */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankKernel;
+		};
+		6288557F747DB4B5AB9FE97B /* HankSecrets */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankSecrets;
+		};
+		6A2B8DFA6E7514C458D3827A /* HankEvents */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankEvents;
+		};
+		8C16031E6AB294EF3520D235 /* HankAI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankAI;
+		};
+		9252882D925398CD81ED68E3 /* HankBuiltins */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankBuiltins;
+		};
+		A44C6F12B938425837A4A379 /* HankSecrets */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankSecrets;
+		};
+		AE3DD6095225F34AD9CB5BDB /* HankAX */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankAX;
+		};
+		AE9ADD5279DE2655790380D7 /* HankAX */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankAX;
+		};
+		B3CA4AC9F7B14B6FBFB9CFFA /* HankStore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankStore;
+		};
+		B840FED4283B6394EB8EAC3D /* HankWindowing */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankWindowing;
+		};
+		BEA4527D7E50610EEA7F28C2 /* HankUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankUI;
+		};
+		DDA1B766A1E3E8EB51789A87 /* HankUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankUI;
+		};
+		F12730D8632F690610BE320E /* HankEvents */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = HankEvents;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = C5AB72CDE8BD2DEA0DA35D36 /* Project object */;
+}

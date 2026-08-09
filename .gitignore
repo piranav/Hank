@@ -1,0 +1,10 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+build/
+*.xcuserstate
+*.profraw
+xcuserdata/
+Hank.xcodeproj/project.xcworkspace/xcuserdata/
+Hank.xcodeproj/xcuserdata/

@@ -21,6 +21,9 @@ import Testing
     #expect(try await calculator.evaluate("120 + 15%").value == 138)
     #expect(try await calculator.evaluate("120 - 15%").value == 102)
     #expect(try await calculator.evaluate("17 mod 5").value == 2)
+    #expect(try await calculator.evaluate("17 MODULO 5").value == 2)
+    #expect(try await calculator.evaluate("17 % 5").value == 2)
+    #expect(try await calculator.evaluate("100 * 5%").value == 5)
   }
 
   @Test func unitsTemperaturesAndNumberBases() async throws {
@@ -41,7 +44,21 @@ import Testing
     let now = calendar.date(from: DateComponents(year: 2026, month: 8, day: 9, hour: 12))!
     #expect(try await calculator.evaluate("days until 2026-08-20", now: now).value == 11)
     let converted = try await calculator.evaluate("3:00 pm UTC in PST", now: now)
-    #expect(converted.displayValue.contains("7:00 AM") || converted.displayValue.contains("8:00 AM"))
+    #expect(converted.displayValue.contains("8:00 AM"))
+    let shorthand = try await calculator.evaluate("9am PT to ET", now: now)
+    #expect(shorthand.displayValue.contains("12:00 PM"))
+    let namedZones = try await calculator.evaluate(
+      "3 pm Pacific Time to India Standard Time",
+      now: now
+    )
+    #expect(namedZones.displayValue.contains("3:30 AM"))
+    let explicitZones = try await calculator.evaluate(
+      "15:00 America/Los_Angeles to Europe/London",
+      now: now
+    )
+    #expect(explicitZones.displayValue.contains("11:00 PM"))
+    let fixedOffset = try await calculator.evaluate("9 am UTC to UTC+05:30", now: now)
+    #expect(fixedOffset.displayValue.contains("2:30 PM"))
   }
 
   @Test func datesUseInjectedClock() async throws {

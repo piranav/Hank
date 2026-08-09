@@ -159,7 +159,10 @@ private struct CalculatorLexer {
       }
       if character.isLetter || character == "_" {
         let identifier = readIdentifier().lowercased()
-        tokens.append(identifier == "mod" ? .modulo : .identifier(identifier))
+        tokens.append(
+          ["mod", "modulo", "remainder", "rem"].contains(identifier)
+            ? .modulo : .identifier(identifier)
+        )
         continue
       }
       index += 1
@@ -247,6 +250,11 @@ private struct PrattParser {
 
   private var current: CalculatorToken { tokens[index] }
 
+  private var next: CalculatorToken {
+    guard index + 1 < tokens.count else { return .end }
+    return tokens[index + 1]
+  }
+
   private mutating func advance() -> CalculatorToken {
     let token = current
     index += 1
@@ -286,7 +294,7 @@ private struct PrattParser {
     }
 
     while true {
-      if current == .percent {
+      if current == .percent, !Self.canStartExpression(next) {
         guard 70 >= minimumBindingPower else { break }
         _ = advance()
         left /= 100
@@ -305,7 +313,7 @@ private struct PrattParser {
       let binding: (left: Int, right: Int)
       switch current {
       case .plus, .minus: binding = (10, 11)
-      case .multiply, .divide, .modulo: binding = (20, 21)
+      case .multiply, .divide, .modulo, .percent: binding = (20, 21)
       case .power: binding = (40, 39)
       default: return left
       }
@@ -319,7 +327,7 @@ private struct PrattParser {
       case .divide:
         guard right != 0 else { throw CalculatorError.divisionByZero }
         left /= right
-      case .modulo:
+      case .modulo, .percent:
         guard right != 0 else { throw CalculatorError.divisionByZero }
         left.formTruncatingRemainder(dividingBy: right)
       case .power: left = Foundation.pow(left, right)
@@ -327,6 +335,13 @@ private struct PrattParser {
       }
     }
     return left
+  }
+
+  private static func canStartExpression(_ token: CalculatorToken) -> Bool {
+    switch token {
+    case .number, .identifier, .plus, .minus, .leftParen: true
+    default: false
+    }
   }
 
   private func value(for name: String) throws -> Double {
@@ -559,26 +574,97 @@ private enum DateExpression {
         displayValue: "\(days) day\(days == 1 ? "" : "s")"
       )
     }
-    if let match = normalized.wholeMatch(
-      of: /(.+?)\s+([a-z][a-z_+\/-]*)\s+(?:in|to)\s+([a-z][a-z_+\/-]*)/),
-      let sourceZone = resolveZone(String(match.2)),
-      let destinationZone = resolveZone(String(match.3)),
-      let date = parseTime(String(match.1), zone: sourceZone)
-    {
-      formatter.timeZone = destinationZone
+    if let conversion = parseFixedTimeConversion(normalized, now: now) {
+      formatter.timeZone = conversion.destinationZone
       formatter.dateFormat = "h:mm a zzz"
       return CalculatorEvaluation(
         expression: source,
-        value: date.timeIntervalSince1970,
-        displayValue: formatter.string(from: date)
+        value: conversion.date.timeIntervalSince1970,
+        displayValue: formatter.string(from: conversion.date)
       )
     }
     return nil
   }
 
+  private struct FixedTimeConversion {
+    let date: Date
+    let destinationZone: TimeZone
+  }
+
+  private static func parseFixedTimeConversion(_ raw: String, now: Date)
+    -> FixedTimeConversion?
+  {
+    var source = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    if source.hasPrefix("convert ") {
+      source.removeFirst("convert ".count)
+    }
+
+    for separator in [" to ", " in "] {
+      guard let separatorRange = source.range(of: separator, options: .backwards) else {
+        continue
+      }
+      let left = String(source[..<separatorRange.lowerBound])
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      let destinationName = String(source[separatorRange.upperBound...])
+      guard let destinationZone = resolveZone(destinationName) else { continue }
+
+      if let fromRange = left.range(of: " from ", options: .backwards) {
+        let timeText = String(left[..<fromRange.lowerBound])
+        let sourceName = String(left[fromRange.upperBound...])
+        if let sourceZone = resolveZone(sourceName),
+          let date = parseTime(timeText, zone: sourceZone, now: now)
+        {
+          return FixedTimeConversion(date: date, destinationZone: destinationZone)
+        }
+      }
+
+      let boundaries = left.indices.filter { left[$0].isWhitespace }
+      for boundary in boundaries {
+        let timeText = String(left[..<boundary])
+          .trimmingCharacters(in: .whitespacesAndNewlines)
+        let zoneText = String(left[boundary...])
+          .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !timeText.isEmpty,
+          let sourceZone = resolveZone(zoneText),
+          let date = parseTime(timeText, zone: sourceZone, now: now)
+        else { continue }
+        return FixedTimeConversion(date: date, destinationZone: destinationZone)
+      }
+    }
+    return nil
+  }
+
   private static func resolveZone(_ raw: String) -> TimeZone? {
-    let query = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-      .replacingOccurrences(of: " ", with: "_")
+    let original = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    let lookupKey = original.lowercased()
+      .filter { $0.isLetter || $0.isNumber || $0 == "+" || $0 == "-" || $0 == ":" }
+    let aliases: [String: String] = [
+      "pt": "America/Los_Angeles", "pacific": "America/Los_Angeles",
+      "pacifictime": "America/Los_Angeles", "pacificstandardtime": "America/Los_Angeles",
+      "pacificdaylighttime": "America/Los_Angeles",
+      "et": "America/New_York", "eastern": "America/New_York",
+      "easterntime": "America/New_York", "easternstandardtime": "America/New_York",
+      "easterndaylighttime": "America/New_York",
+      "ct": "America/Chicago", "central": "America/Chicago",
+      "centraltime": "America/Chicago", "centralstandardtime": "America/Chicago",
+      "centraldaylighttime": "America/Chicago",
+      "mt": "America/Denver", "mountain": "America/Denver",
+      "mountaintime": "America/Denver", "mountainstandardtime": "America/Denver",
+      "mountaindaylighttime": "America/Denver",
+      "indiastandardtime": "Asia/Kolkata", "britishtime": "Europe/London",
+    ]
+    if let identifier = aliases[lookupKey], let zone = TimeZone(identifier: identifier) {
+      return zone
+    }
+    if let match = lookupKey.wholeMatch(of: /(?:utc|gmt)([+-])(\d{1,2})(?::?(\d{2}))?/),
+      let hours = Int(match.2), hours <= 23
+    {
+      let minutes = match.3.flatMap { Int($0) } ?? 0
+      guard minutes < 60 else { return nil }
+      let seconds = (hours * 3_600 + minutes * 60) * (match.1 == "+" ? 1 : -1)
+      return TimeZone(secondsFromGMT: seconds)
+    }
+    let query = original.replacingOccurrences(of: " ", with: "_")
     if let abbreviation = TimeZone(abbreviation: query.uppercased()) { return abbreviation }
     if let identifier = TimeZone(identifier: query) { return identifier }
     return TimeZone.knownTimeZoneIdentifiers.compactMap { identifier -> TimeZone? in
@@ -589,13 +675,17 @@ private enum DateExpression {
     }.first
   }
 
-  private static func parseTime(_ raw: String, zone: TimeZone) -> Date? {
+  private static func parseTime(_ raw: String, zone: TimeZone, now: Date) -> Date? {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
     formatter.timeZone = zone
-    for format in ["h:mm a", "h a", "HH:mm"] {
+    formatter.defaultDate = now
+    formatter.isLenient = false
+    for format in ["h:mm a", "h:mma", "h a", "ha", "HH:mm", "HHmm"] {
       formatter.dateFormat = format
-      if let date = formatter.date(from: raw.uppercased()) { return date }
+      if let date = formatter.date(from: raw.trimmingCharacters(in: .whitespaces).uppercased()) {
+        return date
+      }
     }
     return nil
   }
@@ -615,7 +705,8 @@ private enum DateExpression {
         var components = calendar.dateComponents([.month, .day], from: date)
         components.year = calendar.component(.year, from: now)
         guard let candidate = calendar.date(from: components) else { continue }
-        date = candidate < calendar.startOfDay(for: now)
+        date =
+          candidate < calendar.startOfDay(for: now)
           ? calendar.date(byAdding: .year, value: 1, to: candidate) ?? candidate
           : candidate
       }

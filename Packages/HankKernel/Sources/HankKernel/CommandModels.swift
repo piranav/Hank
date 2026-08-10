@@ -276,6 +276,7 @@ public struct CommandDescriptor: Identifiable, Hashable, Codable, Sendable {
   public let mode: CommandMode
   public let accessories: [RowAccessory]
   public let requiredPermissions: Set<PermissionKind>
+  public let exposesTextualOutput: Bool
   public let kind: CommandKind
   public let actions: [CommandActionDescriptor]
 
@@ -289,6 +290,7 @@ public struct CommandDescriptor: Identifiable, Hashable, Codable, Sendable {
     mode: CommandMode = .noView,
     accessories: [RowAccessory] = [],
     requiredPermissions: Set<PermissionKind> = [],
+    exposesTextualOutput: Bool = false,
     kind: CommandKind,
     actions: [CommandActionDescriptor]
   ) {
@@ -301,6 +303,7 @@ public struct CommandDescriptor: Identifiable, Hashable, Codable, Sendable {
     self.mode = mode
     self.accessories = accessories
     self.requiredPermissions = requiredPermissions
+    self.exposesTextualOutput = exposesTextualOutput
     self.kind = kind
     self.actions = actions
   }
@@ -320,6 +323,7 @@ public struct CommandDescriptor: Identifiable, Hashable, Codable, Sendable {
       mode: mode,
       accessories: accessories,
       requiredPermissions: requiredPermissions,
+      exposesTextualOutput: exposesTextualOutput,
       kind: kind,
       actions: actions
     )
@@ -370,6 +374,19 @@ public enum CommandExecutionResult: Sendable, Equatable {
   case pushScope(CommandScopeID)
   case replaceScope(CommandScopeID)
   case report(CommandExecutionReport)
+  case textualOutput(CommandTextualOutput)
+}
+
+public struct CommandTextualOutput: Hashable, Codable, Sendable {
+  public let title: String
+  public let text: String
+  public let mediaType: String
+
+  public init(title: String, text: String, mediaType: String = "text/plain") {
+    self.title = title
+    self.text = text
+    self.mediaType = mediaType
+  }
 }
 
 public enum CommandReportDisposition: String, Hashable, Codable, Sendable {
@@ -412,6 +429,7 @@ public struct CommandInvocation: Hashable, Codable, Sendable {
   public let query: String
   public let targetApplication: TargetApplicationContext?
   public let arguments: [String: String]
+  public let mode: CommandInvocationMode
 
   public init(
     command: CommandDescriptor,
@@ -419,7 +437,8 @@ public struct CommandInvocation: Hashable, Codable, Sendable {
     scope: CommandScopeID = .root,
     query: String = "",
     targetApplication: TargetApplicationContext? = nil,
-    arguments: [String: String] = [:]
+    arguments: [String: String] = [:],
+    mode: CommandInvocationMode = .execute
   ) {
     self.command = command
     self.action = action
@@ -427,7 +446,13 @@ public struct CommandInvocation: Hashable, Codable, Sendable {
     self.query = query
     self.targetApplication = targetApplication
     self.arguments = arguments
+    self.mode = mode
   }
+}
+
+public enum CommandInvocationMode: String, Hashable, Codable, Sendable {
+  case execute
+  case captureOnly
 }
 
 public struct ProviderSearchRequest: Hashable, Codable, Sendable {

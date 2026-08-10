@@ -1,8 +1,11 @@
 @preconcurrency import AppKit
 import HankAI
+import HankKernel
 import HankStore
+import PDFKit
 import SwiftUI
 import UniformTypeIdentifiers
+import Vision
 
 private extension String {
   var nilIfEmpty: String? {
@@ -20,6 +23,8 @@ final class AIChatWindowController: NSWindowController, NSWindowDelegate {
     repository: GRDBUsageRepository,
     toolRegistry: AIToolRegistry,
     toolAuthorizer: any AIToolAuthorizer,
+    attachmentDirectory: URL,
+    commandOutput: @escaping @MainActor () async throws -> CommandTextualOutput,
     selectedText: @escaping @MainActor () async throws -> String
   ) {
     model = AIChatViewModel(
@@ -27,6 +32,8 @@ final class AIChatWindowController: NSWindowController, NSWindowDelegate {
       repository: repository,
       toolRegistry: toolRegistry,
       toolAuthorizer: toolAuthorizer,
+      attachmentDirectory: attachmentDirectory,
+      commandOutput: commandOutput,
       selectedText: selectedText
     )
     let hostingController = NSHostingController(rootView: AIChatView(model: model))
@@ -102,6 +109,8 @@ private final class AIChatViewModel: ObservableObject {
   private let toolRegistry: AIToolRegistry
   private let toolAuthorizer: any AIToolAuthorizer
   private let selectedText: @MainActor () async throws -> String
+  private let attachmentDirectory: URL
+  private let commandOutput: @MainActor () async throws -> CommandTextualOutput
   private var sendTask: Task<Void, Never>?
 
   init(
@@ -109,12 +118,16 @@ private final class AIChatViewModel: ObservableObject {
     repository: GRDBUsageRepository,
     toolRegistry: AIToolRegistry,
     toolAuthorizer: any AIToolAuthorizer,
+    attachmentDirectory: URL,
+    commandOutput: @escaping @MainActor () async throws -> CommandTextualOutput,
     selectedText: @escaping @MainActor () async throws -> String
   ) {
     self.service = service
     self.repository = repository
     self.toolRegistry = toolRegistry
     self.toolAuthorizer = toolAuthorizer
+    self.attachmentDirectory = attachmentDirectory
+    self.commandOutput = commandOutput
     self.selectedText = selectedText
   }
 
@@ -123,6 +136,30 @@ private final class AIChatViewModel: ObservableObject {
   }
 
   var availableModels: [AIModelDescriptor] { selectedProvider?.models ?? [] }
+
+  var selectedModel: AIModelDescriptor? {
+    availableModels.first { $0.id.rawValue == modelID }
+  }
+
+  var estimatedInputTokens: Int {
+    let promptBytes = prompt.utf8.count
+    let attachmentBytes = attachments.reduce(0) { partial, draft in
+      switch draft.part {
+      case .text(let text): partial + text.utf8.count
+      default: partial + draft.byteCount
+      }
+    }
+    return max(1, (promptBytes + attachmentBytes + systemPrompt.utf8.count + 3) / 4)
+  }
+
+  var requestIsOversized: Bool {
+    guard let context = selectedModel?.contextWindow else { return false }
+    return estimatedInputTokens > Int(Double(context) * 0.9)
+  }
+
+  var contextPickerVisible: Bool {
+    prompt.last == "@" || prompt.split(whereSeparator: { $0.isWhitespace }).last?.hasPrefix("@") == true
+  }
 
   func load() async {
     do {
@@ -136,6 +173,9 @@ private final class AIChatViewModel: ObservableObject {
         }
         let cached = try await repository.cachedAIModels(providerID: configuration.id)
         var models = cached
+        if models.isEmpty {
+          models = AIModelCatalog.models(providerID: configuration.id)
+        }
         if models.isEmpty, let defaultModelID = configuration.defaultModelID {
           models = [
             AIModelDescriptor(
@@ -192,6 +232,17 @@ private final class AIChatViewModel: ObservableObject {
     systemPrompt = preset.systemPrompt ?? ""
     temperature = preset.temperature ?? 0.7
     toolsEnabled = !preset.toolIDs.isEmpty
+    for context in preset.defaultContexts {
+      switch context {
+      case .file: addFile()
+      case .clipboard: addClipboard()
+      case .selection: addSelection()
+      case .browser: addBrowserTab()
+      case .screen: addScreenshot()
+      case .command: addCommandOutput()
+      case .image, .document: addFile()
+      }
+    }
   }
 
   func newConversation() {
@@ -208,6 +259,14 @@ private final class AIChatViewModel: ObservableObject {
     sendTask?.cancel()
     Task {
       do {
+        let messages = try await repository.aiMessages(conversationID: id)
+        for message in messages {
+          for path in try await repository.aiMessageParts(messageID: message.id)
+            .compactMap(\.localPath)
+          {
+            try? FileManager.default.removeItem(at: URL(filePath: path))
+          }
+        }
         try await repository.deleteAIConversation(id: id)
         newConversation()
         await searchHistory()
@@ -219,6 +278,11 @@ private final class AIChatViewModel: ObservableObject {
     guard !isStreaming else { return }
     let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty || !attachments.isEmpty else { return }
+    guard !requestIsOversized else {
+      let limit = selectedModel?.contextWindow.map(String.init) ?? "unknown"
+      status = "This request is about \(estimatedInputTokens) tokens (model context: \(limit)). Remove context or shorten the prompt."
+      return
+    }
     guard let provider = selectedProvider, let selectedModel = AIModelID.nonempty(modelID) else {
       status = "Choose a provider and model."
       return
@@ -245,13 +309,22 @@ private final class AIChatViewModel: ObservableObject {
           modelID: selectedModel
         )
         try await self.repository.saveAIMessage(userMessage)
+        let persistedParts = try self.persistedParts(
+          text: text,
+          attachments: drafts,
+          messageID: userMessage.id,
+          conversationID: conversation.id
+        )
+        try await self.repository.saveAIMessageParts(persistedParts, messageID: userMessage.id)
         for draft in drafts {
+          let persistedPart = persistedParts.first { $0.displayName == draft.name }
           try await self.repository.saveAIAttachment(
             StoredAIAttachment(
               messageID: userMessage.id,
               kind: draft.kind,
               displayName: draft.name,
               sourceURL: draft.sourceURL,
+              localPath: persistedPart?.localPath,
               mediaType: Self.mediaType(for: draft.part),
               byteCount: draft.byteCount
             ))
@@ -330,7 +403,7 @@ private final class AIChatViewModel: ObservableObject {
         )
         try await self.repository.saveAIMessage(assistant)
         self.updateAssistant(id: assistantID, text: response, status: .completed)
-        self.status = Self.usageText(usage)
+        self.status = Self.usageText(usage, model: self.selectedModel)
         self.isStreaming = false
         await self.searchHistory()
       } catch is CancellationError {
@@ -350,6 +423,96 @@ private final class AIChatViewModel: ObservableObject {
     sendTask?.cancel()
     sendTask = nil
     isStreaming = false
+  }
+
+  func copyMessage(_ row: AIChatRow) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(row.text, forType: .string)
+    status = "Copied"
+  }
+
+  func editAndResend(_ row: AIChatRow) {
+    prompt = row.text
+    status = "Edit the message, then press Command-Return to resend as a new branch."
+  }
+
+  func regenerate(_ row: AIChatRow) {
+    guard let index = rows.firstIndex(where: { $0.id == row.id }), index > 0,
+      let user = rows[..<index].last(where: { $0.role == .user })
+    else { return }
+    prompt = user.text
+    send()
+  }
+
+  func deleteMessage(_ row: AIChatRow) {
+    Task {
+      do {
+        for path in try await repository.aiMessageParts(messageID: row.id).compactMap(\.localPath) {
+          try? FileManager.default.removeItem(at: URL(filePath: path))
+        }
+        try await repository.deleteAIMessage(id: row.id)
+        rows.removeAll { $0.id == row.id }
+      } catch { status = error.localizedDescription }
+    }
+  }
+
+  func forkConversation(at row: AIChatRow) {
+    guard let provider = selectedProvider, let selectedModel = AIModelID.nonempty(modelID),
+      let index = rows.firstIndex(where: { $0.id == row.id })
+    else { return }
+    let sourceRows = Array(rows[...index])
+    Task {
+      do {
+        let forkTitle = sourceRows.first(where: { $0.role == .user })
+          .map { String($0.text.prefix(48)) } ?? "Conversation"
+        let conversation = StoredAIConversation(
+          title: "Fork · \(forkTitle)",
+          providerID: provider.id,
+          modelID: selectedModel,
+          systemPrompt: systemPrompt.nilIfEmpty
+        )
+        try await repository.saveAIConversation(conversation)
+        let branchID = UUID()
+        var parent: UUID?
+        var copiedRows: [AIChatRow] = []
+        for source in sourceRows {
+          let copied = StoredAIMessage(
+            conversationID: conversation.id,
+            parentMessageID: parent,
+            branchID: branchID,
+            branchParentMessageID: source.id,
+            role: source.role,
+            text: source.text,
+            providerID: provider.id,
+            modelID: selectedModel,
+            status: source.status
+          )
+          try await repository.saveAIMessage(copied)
+          copiedRows.append(
+            AIChatRow(id: copied.id, role: copied.role, text: copied.text, status: copied.status))
+          parent = copied.id
+        }
+        currentConversationID = conversation.id
+        rows = copiedRows
+        status = "Forked into a new local conversation."
+        await searchHistory()
+      } catch { status = error.localizedDescription }
+    }
+  }
+
+  func exportMarkdown() {
+    guard !rows.isEmpty else { return }
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = "Hank-AI-Conversation.md"
+    panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    let markdown = rows.map { row in
+      "## \(row.role == .user ? "You" : "Hank")\n\n\(row.text)"
+    }.joined(separator: "\n\n---\n\n")
+    do {
+      try markdown.write(to: url, atomically: true, encoding: .utf8)
+      status = "Exported Markdown."
+    } catch { status = error.localizedDescription }
   }
 
   func addClipboard() {
@@ -381,51 +544,32 @@ private final class AIChatViewModel: ObservableObject {
     panel.allowsMultipleSelection = true
     panel.message = "Choose files to send with this AI message"
     guard panel.runModal() == .OK else { return }
-    for url in panel.urls {
-      do {
-        let data = try Data(contentsOf: url, options: .mappedIfSafe)
-        guard data.count <= 20 * 1_024 * 1_024 else {
-          status = "\(url.lastPathComponent) is larger than Hank's 20 MB attachment limit."
-          continue
-        }
-        let type = (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
-        let part: AIContentPart
-        let kind: AIAttachmentKind
-        if type?.conforms(to: .image) == true {
-          part = .image(
-            data: data, mediaType: type?.preferredMIMEType ?? "image/png",
-            name: url.lastPathComponent)
-          kind = .image
-        } else if type?.conforms(to: .pdf) == true {
-          part = .document(data: data, mediaType: "application/pdf", name: url.lastPathComponent)
-          kind = .document
-        } else if let text = String(data: data, encoding: .utf8) {
-          part = .text("File: \(url.lastPathComponent)\n\n\(text)")
-          kind = .file
-        } else {
-          status = "\(url.lastPathComponent) is not a supported text, image, or PDF file."
-          continue
-        }
-        attachments.append(
-          AIChatAttachmentDraft(
-            name: url.lastPathComponent, kind: kind, part: part, sourceURL: url,
-            byteCount: data.count))
-      } catch { status = error.localizedDescription }
+    let urls = panel.urls
+    Task {
+      for url in urls {
+        do { attachments.append(try await attachmentDraft(for: url)) }
+        catch { status = error.localizedDescription }
+      }
     }
   }
 
   func addBrowserTab() {
-    do {
-      let context = try BrowserTabContextCapture.current()
-      let text = "Page title: \(context.title)\nURL: \(context.url.absoluteString)"
-      attachments.append(
-        AIChatAttachmentDraft(
-          name: context.title.isEmpty ? context.url.host() ?? "Browser Tab" : context.title,
-          kind: .browser,
-          part: .text(text),
-          sourceURL: context.url,
-          byteCount: text.utf8.count))
-    } catch { status = error.localizedDescription }
+    Task {
+      do {
+        let context = try BrowserTabContextCapture.current()
+        status = "Fetching readable page text…"
+        let readable = try await BrowserReadableText.fetch(context.url)
+        let text = "Page title: \(context.title)\nURL: \(context.url.absoluteString)\n\n\(readable)"
+        attachments.append(
+          AIChatAttachmentDraft(
+            name: context.title.isEmpty ? context.url.host() ?? "Browser Tab" : context.title,
+            kind: .browser,
+            part: .text(text),
+            sourceURL: context.url,
+            byteCount: text.utf8.count))
+        status = ""
+      } catch { status = error.localizedDescription }
+    }
   }
 
   func addScreenshot() {
@@ -440,10 +584,21 @@ private final class AIChatViewModel: ObservableObject {
           return
         }
         let data = try Data(contentsOf: url)
+        let part: AIContentPart
+        if selectedModel?.capabilities.contains(.vision) == true {
+          part = .image(data: data, mediaType: "image/png", name: "Screen Capture")
+        } else {
+          let text = try await Self.recognizeText(in: data)
+          guard !text.isEmpty else {
+            throw AIProviderError.invalidConfiguration(
+              "This model does not support images and no readable text was found in the capture.")
+          }
+          part = .text("Screen capture OCR:\n\n\(text)")
+        }
         attachments.append(
           AIChatAttachmentDraft(
             name: "Screen Capture", kind: .screen,
-            part: .image(data: data, mediaType: "image/png", name: "Screen Capture"),
+            part: part,
             sourceURL: url, byteCount: data.count))
         status = ""
       } catch { status = error.localizedDescription }
@@ -451,6 +606,85 @@ private final class AIChatViewModel: ObservableObject {
   }
 
   func removeAttachment(_ id: UUID) { attachments.removeAll { $0.id == id } }
+
+  func removeContextToken() {
+    guard let range = prompt.range(
+      of: #"@[^\s]*$"#, options: .regularExpression)
+    else { return }
+    prompt.removeSubrange(range)
+  }
+
+  func addCommandOutput() {
+    Task {
+      do {
+        let output = try await commandOutput()
+        attachments.append(
+          AIChatAttachmentDraft(
+            name: output.title, kind: .command, part: .text(output.text), sourceURL: nil,
+            byteCount: output.text.utf8.count))
+      } catch { status = error.localizedDescription }
+    }
+  }
+
+  private func attachmentDraft(for url: URL) async throws -> AIChatAttachmentDraft {
+    let data = try Data(contentsOf: url, options: .mappedIfSafe)
+    guard data.count <= 20 * 1_024 * 1_024 else {
+      throw AIProviderError.contextWindowExceeded
+    }
+    let type = (try? url.resourceValues(forKeys: [.contentTypeKey]).contentType)
+    let part: AIContentPart
+    let kind: AIAttachmentKind
+    if type?.conforms(to: .image) == true {
+      if selectedModel?.capabilities.contains(.vision) == true {
+        part = .image(
+          data: data, mediaType: type?.preferredMIMEType ?? "image/png",
+          name: url.lastPathComponent)
+      } else {
+        let text = try await Self.recognizeText(in: data)
+        guard !text.isEmpty else {
+          throw AIProviderError.invalidConfiguration(
+            "\(url.lastPathComponent) contains no OCR text and the selected model has no image capability.")
+        }
+        part = .text("Image OCR — \(url.lastPathComponent):\n\n\(text)")
+      }
+      kind = .image
+    } else if type?.conforms(to: .pdf) == true {
+      if selectedModel?.capabilities.contains(.pdfInput) == true {
+        part = .document(data: data, mediaType: "application/pdf", name: url.lastPathComponent)
+      } else {
+        guard let document = PDFDocument(data: data),
+          let text = document.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+          !text.isEmpty
+        else {
+          throw AIProviderError.invalidConfiguration(
+            "The selected model has no raw PDF support and PDFKit found no extractable text.")
+        }
+        part = .text("PDF — \(url.lastPathComponent):\n\n\(text)")
+      }
+      kind = .document
+    } else if let text = String(data: data, encoding: .utf8) {
+      part = .text("File: \(url.lastPathComponent)\n\n\(text)")
+      kind = .file
+    } else {
+      throw AIProviderError.invalidConfiguration(
+        "\(url.lastPathComponent) is not UTF-8 text, an image, or a PDF.")
+    }
+    return AIChatAttachmentDraft(
+      name: url.lastPathComponent, kind: kind, part: part, sourceURL: url,
+      byteCount: data.count)
+  }
+
+  private static func recognizeText(in data: Data) async throws -> String {
+    try await Task.detached {
+      let request = VNRecognizeTextRequest()
+      request.recognitionLevel = .accurate
+      request.usesLanguageCorrection = true
+      let handler = VNImageRequestHandler(data: data)
+      try handler.perform([request])
+      return (request.results ?? []).compactMap { $0.topCandidates(1).first?.string }
+        .joined(separator: "\n")
+    }.value
+  }
 
   private func ensureConversation(
     prompt: String,
@@ -497,6 +731,83 @@ private final class AIChatViewModel: ObservableObject {
     return [text, labels].filter { !$0.isEmpty }.joined(separator: "\n\n")
   }
 
+  private func persistedParts(
+    text: String,
+    attachments: [AIChatAttachmentDraft],
+    messageID: UUID,
+    conversationID: UUID
+  ) throws -> [StoredAIMessagePart] {
+    var parts: [StoredAIMessagePart] = []
+    if !text.isEmpty {
+      parts.append(
+        StoredAIMessagePart(
+          messageID: messageID, sortOrder: 0, kind: .text, text: text,
+          byteCount: text.utf8.count))
+    }
+    for (offset, attachment) in attachments.enumerated() {
+      let order = parts.count + offset
+      if attachment.kind == .clipboard || attachment.kind == .selection {
+        parts.append(
+          StoredAIMessagePart(
+            messageID: messageID, sortOrder: order, kind: .summary,
+            text: "[\(attachment.name) was sent but is not persisted]",
+            displayName: attachment.name, byteCount: attachment.byteCount,
+            isSensitiveSummary: true
+          ))
+        continue
+      }
+      let localPath = try persistAttachment(
+        attachment, messageID: messageID, conversationID: conversationID)
+      let kind: StoredAIMessagePartKind
+      switch attachment.kind {
+      case .image, .screen: kind = .image
+      case .document: kind = .document
+      case .file: kind = .file
+      default: kind = .text
+      }
+      let persistedText: String?
+      if case .text(let value) = attachment.part, attachment.kind == .browser {
+        persistedText = value
+      } else {
+        persistedText = nil
+      }
+      parts.append(
+        StoredAIMessagePart(
+          messageID: messageID, sortOrder: order, kind: kind,
+          text: persistedText, displayName: attachment.name,
+          localPath: localPath, mediaType: Self.mediaType(for: attachment.part),
+          byteCount: attachment.byteCount
+        ))
+    }
+    return parts
+  }
+
+  private func persistAttachment(
+    _ attachment: AIChatAttachmentDraft,
+    messageID: UUID,
+    conversationID: UUID
+  ) throws -> String? {
+    guard [.file, .image, .document, .screen].contains(attachment.kind) else { return nil }
+    let directory = attachmentDirectory
+      .appending(path: conversationID.uuidString, directoryHint: .isDirectory)
+      .appending(path: messageID.uuidString, directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let safeName = attachment.name
+      .replacingOccurrences(of: "/", with: "-")
+      .replacingOccurrences(of: ":", with: "-")
+    let destination = directory.appending(path: "\(attachment.id.uuidString)-\(safeName)")
+    let data: Data?
+    switch attachment.part {
+    case .image(let value, _, _), .document(let value, _, _): data = value
+    case .text:
+      data = attachment.sourceURL.flatMap { try? Data(contentsOf: $0, options: .mappedIfSafe) }
+    case .fileReference(let url): data = try? Data(contentsOf: url, options: .mappedIfSafe)
+    }
+    guard let data else { return nil }
+    try data.write(to: destination, options: .atomic)
+    return destination.path
+  }
+
   private static func mediaType(for part: AIContentPart) -> String? {
     switch part {
     case .image(_, let type, _), .document(_, let type, _): type
@@ -505,9 +816,12 @@ private final class AIChatViewModel: ObservableObject {
     }
   }
 
-  private static func usageText(_ usage: AIUsage) -> String {
+  private static func usageText(_ usage: AIUsage, model: AIModelDescriptor?) -> String {
     let total = usage.inputTokens + usage.outputTokens
-    return total > 0 ? "\(total) tokens" : "Completed"
+    guard total > 0 else { return "Completed" }
+    guard let model, let cost = AIModelCatalog.estimatedCost(usage: usage, model: model)
+    else { return "\(total) tokens · cost unknown" }
+    return "\(total) tokens · est. $\(NSDecimalNumber(decimal: cost).stringValue)"
   }
 
   private static func captureScreenshot(to url: URL) async throws -> Int32 {
@@ -614,6 +928,9 @@ private struct AIChatView: View {
         .toggleStyle(.switch)
         .controlSize(.small)
         .help("Off by default. Every local-data tool call requires Allow Once confirmation.")
+      Button { model.exportMarkdown() } label: { Image(systemName: "square.and.arrow.up") }
+        .buttonStyle(.borderless)
+        .help("Export conversation as Markdown")
       if model.isStreaming {
         ProgressView().controlSize(.small)
         Button("Stop") { model.cancel() }
@@ -641,12 +958,24 @@ private struct AIChatView: View {
               Text(isUser ? "You" : "Hank")
                 .font(.caption.bold())
                 .foregroundStyle(isUser ? Color.secondary : Color.orange)
-              Text(row.text.isEmpty && row.status == .streaming ? "Thinking…" : row.text)
-                .textSelection(.enabled)
+              MarkdownMessageView(
+                text: row.text.isEmpty && row.status == .streaming ? "Thinking…" : row.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
               if row.status == .failed {
                 Text("Failed").font(.caption).foregroundStyle(.red)
               }
+              HStack(spacing: 10) {
+                Button("Copy") { model.copyMessage(row) }
+                if row.role == .user {
+                  Button("Edit & Resend") { model.editAndResend(row) }
+                } else if row.status != .streaming {
+                  Button("Regenerate") { model.regenerate(row) }
+                }
+                Button("Fork") { model.forkConversation(at: row) }
+                Button("Delete", role: .destructive) { model.deleteMessage(row) }
+              }
+              .buttonStyle(.borderless)
+              .font(.caption)
             }
             .padding(12)
             .background(isUser ? Color.secondary.opacity(0.10) : Color.orange.opacity(0.07))
@@ -689,6 +1018,21 @@ private struct AIChatView: View {
         .font(.body)
         .frame(minHeight: 62, maxHeight: 120)
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(.quaternary))
+      if model.contextPickerVisible {
+        VStack(alignment: .leading, spacing: 6) {
+          Text("Add context").font(.caption.bold()).foregroundStyle(.secondary)
+          HStack(spacing: 6) {
+            contextButton("file", icon: "doc", action: model.addFile)
+            contextButton("clipboard", icon: "clipboard", action: model.addClipboard)
+            contextButton("selection", icon: "selection.pin.in.out", action: model.addSelection)
+            contextButton("browser", icon: "safari", action: model.addBrowserTab)
+            contextButton("screen", icon: "rectangle.dashed", action: model.addScreenshot)
+            contextButton("command", icon: "terminal", action: model.addCommandOutput)
+          }
+        }
+        .padding(8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+      }
       HStack(spacing: 6) {
         Menu {
           Button("File…") { model.addFile() }
@@ -696,15 +1040,148 @@ private struct AIChatView: View {
           Button("Clipboard") { model.addClipboard() }
           Button("Current Browser Tab") { model.addBrowserTab() }
           Button("Screen Capture…") { model.addScreenshot() }
+          Button("Safe Command Output") { model.addCommandOutput() }
         } label: { Label("Add Context", systemImage: "paperclip") }
         Text(model.status).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         Spacer()
+        Text("≈\(model.estimatedInputTokens) tokens")
+          .font(.caption.monospacedDigit())
+          .foregroundStyle(model.requestIsOversized ? .red : .secondary)
         Button("Send") { model.send() }
           .buttonStyle(.borderedProminent)
           .keyboardShortcut(.return, modifiers: .command)
-          .disabled(model.isStreaming || (model.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && model.attachments.isEmpty))
+          .disabled(model.isStreaming || model.requestIsOversized || (model.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && model.attachments.isEmpty))
       }
     }
     .padding(12)
+  }
+
+  private func contextButton(
+    _ title: String,
+    icon: String,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button {
+      model.removeContextToken()
+      action()
+    } label: {
+      Label("@\(title)", systemImage: icon)
+    }
+    .buttonStyle(.bordered)
+    .controlSize(.small)
+  }
+}
+
+private struct MarkdownMessageView: View {
+  private enum Segment: Identifiable {
+    case markdown(UUID, String)
+    case code(UUID, language: String, value: String)
+    var id: UUID {
+      switch self {
+      case .markdown(let id, _), .code(let id, _, _): id
+      }
+    }
+  }
+
+  let text: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 9) {
+      ForEach(Self.segments(text)) { segment in
+        switch segment {
+        case .markdown(_, let value):
+          if let attributed = try? AttributedString(
+            markdown: value,
+            options: .init(interpretedSyntax: .full)
+          ) {
+            Text(attributed).textSelection(.enabled)
+          } else {
+            Text(value).textSelection(.enabled)
+          }
+        case .code(_, let language, let value):
+          VStack(alignment: .leading, spacing: 6) {
+            HStack {
+              Text(language.isEmpty ? "Code" : language)
+                .font(.caption.bold()).foregroundStyle(.secondary)
+              Spacer()
+              Button("Copy Code") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(value, forType: .string)
+              }
+              .buttonStyle(.borderless)
+              .font(.caption)
+            }
+            ScrollView(.horizontal) {
+              Text(Self.highlighted(value))
+                .font(.system(.body, design: .monospaced))
+                .textSelection(.enabled)
+                .padding(8)
+            }
+          }
+          .padding(8)
+          .background(Color.black.opacity(0.22), in: RoundedRectangle(cornerRadius: 7))
+        }
+      }
+    }
+  }
+
+  private static func segments(_ source: String) -> [Segment] {
+    var result: [Segment] = []
+    var markdown: [String] = []
+    var code: [String] = []
+    var language = ""
+    var insideCode = false
+    func flushMarkdown() {
+      guard !markdown.isEmpty else { return }
+      result.append(.markdown(UUID(), markdown.joined(separator: "\n")))
+      markdown.removeAll(keepingCapacity: true)
+    }
+    for line in source.components(separatedBy: .newlines) {
+      if line.hasPrefix("```") {
+        if insideCode {
+          result.append(.code(UUID(), language: language, value: code.joined(separator: "\n")))
+          code.removeAll(keepingCapacity: true)
+          language = ""
+          insideCode = false
+        } else {
+          flushMarkdown()
+          language = String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces)
+          insideCode = true
+        }
+      } else if insideCode {
+        code.append(line)
+      } else {
+        markdown.append(line)
+      }
+    }
+    if insideCode {
+      result.append(.code(UUID(), language: language, value: code.joined(separator: "\n")))
+    }
+    flushMarkdown()
+    return result
+  }
+
+  private static func highlighted(_ code: String) -> AttributedString {
+    let result = NSMutableAttributedString(
+      string: code,
+      attributes: [
+        .foregroundColor: NSColor.labelColor,
+        .font: NSFont.monospacedSystemFont(ofSize: 12.5, weight: .regular),
+      ]
+    )
+    let patterns: [(String, NSColor)] = [
+      (#"\b(class|struct|enum|protocol|func|let|var|if|else|guard|return|throw|try|await|async|import|switch|case|default|public|private|internal|actor|extension)\b"#, .systemOrange),
+      (#"\b(true|false|nil|null|None)\b"#, .systemPurple),
+      (#"\"(?:\\.|[^\"])*\"|'(?:\\.|[^'])*'"#, .systemGreen),
+      (#"//.*$|#.*$"#, .secondaryLabelColor),
+    ]
+    for (pattern, color) in patterns {
+      guard let regex = try? NSRegularExpression(pattern: pattern, options: [.anchorsMatchLines])
+      else { continue }
+      for match in regex.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
+        result.addAttribute(.foregroundColor, value: color, range: match.range)
+      }
+    }
+    return AttributedString(result)
   }
 }

@@ -29,3 +29,30 @@ import Testing
     )
   }
 }
+
+private struct CaptureTestExecutor: CommandExecutor {
+  func execute(
+    action: CommandActionDescriptor,
+    for command: CommandDescriptor
+  ) async throws -> CommandExecutionResult {
+    .textualOutput(CommandTextualOutput(title: command.title, text: "safe output"))
+  }
+}
+
+@Test func captureOnlyRejectsCommandsThatDidNotOptIn() async throws {
+  let dispatcher = CommandActionDispatcher()
+  await dispatcher.register(namespace: "capture", executor: CaptureTestExecutor())
+  let action = CommandActionDescriptor(id: "capture.run", title: "Run")
+  let denied = CommandDescriptor(
+    id: "builtin.denied", title: "Denied", kind: .utility(.init(identifier: "denied")),
+    actions: [action])
+  await #expect(throws: CommandExecutionError.self) {
+    try await dispatcher.execute(CommandInvocation(command: denied, action: action, mode: .captureOnly))
+  }
+  let allowed = CommandDescriptor(
+    id: "builtin.allowed", title: "Allowed", exposesTextualOutput: true,
+    kind: .utility(.init(identifier: "allowed")), actions: [action])
+  let result = try await dispatcher.execute(
+    CommandInvocation(command: allowed, action: action, mode: .captureOnly))
+  #expect(result == .textualOutput(.init(title: "Allowed", text: "safe output")))
+}

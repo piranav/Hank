@@ -72,13 +72,37 @@ private final class SafeRedirectDelegate: NSObject, URLSessionTaskDelegate, @unc
 public actor URLSessionAITransport: AIHTTPTransport {
   private let session: URLSession
 
-  public init() {
+  public init(proxy: AIProxyConfiguration? = nil, proxyPassword: String? = nil) {
     let configuration = URLSessionConfiguration.ephemeral
     configuration.urlCache = nil
     configuration.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
     configuration.httpCookieStorage = nil
     configuration.httpShouldSetCookies = false
     configuration.waitsForConnectivity = false
+    if let proxy, proxy.isEnabled, !proxy.host.isEmpty, proxy.port > 0 {
+      var values: [AnyHashable: Any] = [:]
+      switch proxy.kind {
+      case .http:
+        values["HTTPEnable"] = 1
+        values["HTTPProxy"] = proxy.host
+        values["HTTPPort"] = proxy.port
+        if let username = proxy.username { values["HTTPUser"] = username }
+        if let proxyPassword { values["HTTPPassword"] = proxyPassword }
+      case .https:
+        values["HTTPSEnable"] = 1
+        values["HTTPSProxy"] = proxy.host
+        values["HTTPSPort"] = proxy.port
+        if let username = proxy.username { values["HTTPSUser"] = username }
+        if let proxyPassword { values["HTTPSPassword"] = proxyPassword }
+      case .socks5:
+        values["SOCKSEnable"] = 1
+        values["SOCKSProxy"] = proxy.host
+        values["SOCKSPort"] = proxy.port
+        if let username = proxy.username { values["SOCKSUser"] = username }
+        if let proxyPassword { values["SOCKSPassword"] = proxyPassword }
+      }
+      configuration.connectionProxyDictionary = values
+    }
     session = URLSession(
       configuration: configuration,
       delegate: SafeRedirectDelegate(),

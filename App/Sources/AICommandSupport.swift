@@ -1,6 +1,7 @@
 @preconcurrency import AppKit
 import CryptoKit
 import HankAI
+import HankAX
 import HankKernel
 import HankStore
 
@@ -107,6 +108,78 @@ enum BrowserTabContextCapture {
   }
 }
 
+enum BrowserReadableText {
+  static func fetch(_ url: URL) async throws -> String {
+    guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else {
+      throw AIProviderError.invalidConfiguration("Browser context supports HTTP and HTTPS pages only.")
+    }
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForRequest = 10
+    configuration.timeoutIntervalForResource = 15
+    configuration.urlCache = nil
+    let delegate = RedirectLimitDelegate(limit: 5)
+    let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
+    defer { session.invalidateAndCancel() }
+    var request = URLRequest(url: url)
+    request.setValue("text/html,text/plain;q=0.9", forHTTPHeaderField: "Accept")
+    let (data, response) = try await session.data(for: request)
+    guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+      throw AIProviderError.transport(
+        "The browser page returned HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0).")
+    }
+    guard data.count <= 2 * 1_024 * 1_024 else {
+      throw AIProviderError.contextWindowExceeded
+    }
+    guard let source = String(data: data, encoding: .utf8) else {
+      throw AIProviderError.invalidResponse("The browser page is not UTF-8 text.")
+    }
+    let type = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
+    let readable = type.contains("html") ? stripHTML(source) : source
+    return String(readable.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200_000))
+  }
+
+  private static func stripHTML(_ source: String) -> String {
+    var value = source
+    for pattern in [#"(?is)<script\b[^>]*>.*?</script>"#, #"(?is)<style\b[^>]*>.*?</style>"#,
+      #"(?is)<noscript\b[^>]*>.*?</noscript>"#]
+    {
+      value = value.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+    }
+    value = value.replacingOccurrences(
+      of: #"(?i)</(p|div|li|h[1-6]|tr|section|article)>"#,
+      with: "\n", options: .regularExpression)
+    value = value.replacingOccurrences(of: #"(?s)<[^>]+>"#, with: " ", options: .regularExpression)
+    let entities = ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'"]
+    for (entity, replacement) in entities {
+      value = value.replacingOccurrences(of: entity, with: replacement)
+    }
+    return value.replacingOccurrences(of: #"[ \t]+"#, with: " ", options: .regularExpression)
+      .replacingOccurrences(of: #"\n\s*\n+"#, with: "\n\n", options: .regularExpression)
+  }
+}
+
+private final class RedirectLimitDelegate: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+  private let limit: Int
+  private let lock = NSLock()
+  private var count = 0
+
+  init(limit: Int) { self.limit = limit }
+
+  func urlSession(
+    _ session: URLSession,
+    task: URLSessionTask,
+    willPerformHTTPRedirection response: HTTPURLResponse,
+    newRequest request: URLRequest,
+    completionHandler: @escaping (URLRequest?) -> Void
+  ) {
+    lock.lock()
+    count += 1
+    let allowed = count <= limit
+    lock.unlock()
+    completionHandler(allowed ? request : nil)
+  }
+}
+
 extension AICommandOutputMode {
   fileprivate var displayName: String {
     switch self {
@@ -158,6 +231,7 @@ final class AICommandExecutor: CommandExecutor {
 
   private let service: AIService
   private let repository: GRDBUsageRepository
+  private let accessibility: AccessibilityService
   private let selectionService: SelectionService
   private let pasteService: ClipboardPasteService
   private let targetApplication: @MainActor () -> NSRunningApplication?
@@ -168,6 +242,7 @@ final class AICommandExecutor: CommandExecutor {
   init(
     service: AIService,
     repository: GRDBUsageRepository,
+    accessibility: AccessibilityService,
     selectionService: SelectionService,
     pasteService: ClipboardPasteService,
     targetApplication: @escaping @MainActor () -> NSRunningApplication?,
@@ -177,6 +252,7 @@ final class AICommandExecutor: CommandExecutor {
   ) {
     self.service = service
     self.repository = repository
+    self.accessibility = accessibility
     self.selectionService = selectionService
     self.pasteService = pasteService
     self.targetApplication = targetApplication
@@ -268,8 +344,15 @@ final class AICommandExecutor: CommandExecutor {
           modelID: provider.modelID,
           usage: usage
         ))
+      let knownModel = (
+        (try? await repository.cachedAIModels(providerID: provider.configuration.id)) ?? []
+      ).first { $0.id == provider.modelID }
+        ?? AIModelCatalog.models(providerID: provider.configuration.id).first {
+          $0.id == provider.modelID
+        }
       let completionMetadata = Self.usageLabel(
-        provider: providerName, model: provider.modelID, usage: usage)
+        provider: providerName, model: provider.modelID, usage: usage,
+        descriptor: knownModel)
       presenter(command.title, completionMetadata, response, false)
       try await applyOutput(resolved.outputMode, response: response)
       return .keepOpen
@@ -286,8 +369,14 @@ final class AICommandExecutor: CommandExecutor {
           usage: usage,
           errorSummary: error.localizedDescription
         ))
-      presenter(command.title, error.localizedDescription, response, false)
-      throw error
+      if error is CancellationError {
+        presenter(command.title, "Stopped", response, false)
+      } else {
+        presenter(command.title, error.localizedDescription, response, false)
+      }
+      // Keep provider failures in the inline surface so Retry and Copy remain
+      // available instead of replacing the response with a modal alert.
+      return .keepOpen
     }
   }
 
@@ -414,10 +503,19 @@ final class AICommandExecutor: CommandExecutor {
         throw CommandExecutionError.actionFailed("The AI result could not be copied.")
       }
     case .paste, .replaceSelection, .append:
+      let target = targetApplication()
+      if mode == .append, let target {
+        try await accessibility.moveCaretAfterSelection(
+          target: AXTarget(
+            processIdentifier: Int32(target.processIdentifier),
+            bundleIdentifier: target.bundleIdentifier,
+            bundleURL: target.bundleURL
+          ))
+      }
       let digest = SHA256.hash(data: Data(response.utf8)).map { String(format: "%02x", $0) }
         .joined()
       let item = StoredClipboardItem(kind: .text, text: response, contentHash: digest)
-      try await pasteService.paste(item, into: targetApplication())
+      try await pasteService.paste(item, into: target)
     }
   }
 
@@ -430,11 +528,20 @@ final class AICommandExecutor: CommandExecutor {
   private static func usageLabel(
     provider: String,
     model: AIModelID,
-    usage: AIUsage
+    usage: AIUsage,
+    descriptor: AIModelDescriptor?
   ) -> String {
     let tokens = usage.inputTokens + usage.outputTokens
-    return tokens > 0
+    var value = tokens > 0
       ? "\(provider) · \(model.rawValue) · \(tokens) tokens"
       : "\(provider) · \(model.rawValue)"
+    if let descriptor,
+      let cost = AIModelCatalog.estimatedCost(usage: usage, model: descriptor)
+    {
+      value += " · est. $\(NSDecimalNumber(decimal: cost).stringValue)"
+    } else if tokens > 0 {
+      value += " · cost unknown"
+    }
+    return value
   }
 }

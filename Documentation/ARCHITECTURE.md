@@ -1,9 +1,9 @@
-# Hank 0.4 Architecture
+# Hank 0.4.1 Architecture
 
 Hank keeps the app target intentionally thin and splits the launcher into local Swift packages:
 
 - **HankKernel** owns Sendable command/action/provider values, scoped navigation contracts, revision-tagged search batches, the actor-isolated registry and dispatcher, ranking, learning, and raw key-code hotkeys.
-- **HankStore** owns local paths and eleven forward-only GRDB migrations for launcher learning, customizations, clipboard/FTS, calculator history, quicklinks, emoji/colors, snippets, window layouts, AI provider/model metadata, AI history/FTS, commands, and presets.
+- **HankStore** owns local paths and fifteen forward-only GRDB migrations for launcher learning, customizations, clipboard/FTS, calculator history, quicklinks, emoji/colors, snippets, layouts, AI state, utility documents/timers, provider controls, and ordered AI message parts. Before the first v12+ migration it creates a SQLite backup and never silently resets failed data.
 - **HankBuiltins** owns application indexing, utility providers, Phase 3 command descriptors, and public system-utility discovery.
 - **HankAX** owns all live `AXUIElement` references inside one actor and exports only Sendable snapshots and opaque session tokens. It performs selection reads, coordinate conversion, window mutation/restore, layout placement, and cancellable menu traversal.
 - **HankWindowing** owns the reusable `NSPanel`, focus restoration, Carbon hotkey registration, recorder control, and `os_signpost` instrumentation.

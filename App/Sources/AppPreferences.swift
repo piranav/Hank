@@ -25,6 +25,8 @@ final class AppPreferences {
     static let showDisabledMenuItems = "accessibility.showDisabledMenuItems"
     static let populateLazyMenus = "accessibility.populateLazyMenus"
     static let defaultAIProviderID = "ai.defaultProviderID"
+    static let doubleTapModifier = "hotKey.doubleTapModifier"
+    static let performanceHUDEnabled = "debug.performanceHUDEnabled"
   }
 
   private let defaults: UserDefaults
@@ -107,6 +109,14 @@ final class AppPreferences {
     didSet { defaults.set(defaultAIProviderID?.rawValue ?? "", forKey: Key.defaultAIProviderID) }
   }
 
+  var doubleTapModifier: DoubleTapModifier {
+    didSet { defaults.set(doubleTapModifier.rawValue, forKey: Key.doubleTapModifier) }
+  }
+
+  var performanceHUDEnabled: Bool {
+    didSet { defaults.set(performanceHUDEnabled, forKey: Key.performanceHUDEnabled) }
+  }
+
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
     defaults.register(defaults: [
@@ -128,6 +138,8 @@ final class AppPreferences {
       Key.showDisabledMenuItems: false,
       Key.populateLazyMenus: false,
       Key.defaultAIProviderID: "",
+      Key.doubleTapModifier: DoubleTapModifier.disabled.rawValue,
+      Key.performanceHUDEnabled: false,
     ])
 
     hotKey = HotKey(
@@ -159,6 +171,10 @@ final class AppPreferences {
     let storedAIProviderID = defaults.string(forKey: Key.defaultAIProviderID) ?? ""
     defaultAIProviderID = storedAIProviderID.isEmpty
       ? nil : AIProviderID(rawValue: storedAIProviderID)
+    doubleTapModifier =
+      DoubleTapModifier(rawValue: defaults.string(forKey: Key.doubleTapModifier) ?? "")
+      ?? .disabled
+    performanceHUDEnabled = defaults.bool(forKey: Key.performanceHUDEnabled)
     if ProcessInfo.processInfo.arguments.contains("--reset-onboarding") {
       completedOnboarding = false
       completedFileSearchAccessOnboarding = false

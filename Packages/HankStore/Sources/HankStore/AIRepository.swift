@@ -42,6 +42,8 @@ public struct StoredAIMessage: Identifiable, Hashable, Codable, Sendable {
   public let id: UUID
   public let conversationID: UUID
   public let parentMessageID: UUID?
+  public let branchID: UUID?
+  public let branchParentMessageID: UUID?
   public let role: AIRole
   public var text: String
   public let providerID: AIProviderID?
@@ -55,6 +57,8 @@ public struct StoredAIMessage: Identifiable, Hashable, Codable, Sendable {
     id: UUID = UUID(),
     conversationID: UUID,
     parentMessageID: UUID? = nil,
+    branchID: UUID? = nil,
+    branchParentMessageID: UUID? = nil,
     role: AIRole,
     text: String,
     providerID: AIProviderID? = nil,
@@ -67,6 +71,8 @@ public struct StoredAIMessage: Identifiable, Hashable, Codable, Sendable {
     self.id = id
     self.conversationID = conversationID
     self.parentMessageID = parentMessageID
+    self.branchID = branchID
+    self.branchParentMessageID = branchParentMessageID
     self.role = role
     self.text = text
     self.providerID = providerID
@@ -75,6 +81,42 @@ public struct StoredAIMessage: Identifiable, Hashable, Codable, Sendable {
     self.usage = usage
     self.errorSummary = errorSummary
     self.createdAt = createdAt
+  }
+}
+
+public enum StoredAIMessagePartKind: String, Hashable, Codable, Sendable {
+  case text, file, image, document, summary
+}
+
+public struct StoredAIMessagePart: Identifiable, Hashable, Codable, Sendable {
+  public let id: UUID
+  public let messageID: UUID
+  public let sortOrder: Int
+  public let kind: StoredAIMessagePartKind
+  public let text: String?
+  public let displayName: String?
+  public let localPath: String?
+  public let mediaType: String?
+  public let byteCount: Int
+  public let isSensitiveSummary: Bool
+
+  public init(
+    id: UUID = UUID(), messageID: UUID, sortOrder: Int,
+    kind: StoredAIMessagePartKind, text: String? = nil,
+    displayName: String? = nil, localPath: String? = nil,
+    mediaType: String? = nil, byteCount: Int = 0,
+    isSensitiveSummary: Bool = false
+  ) {
+    self.id = id
+    self.messageID = messageID
+    self.sortOrder = sortOrder
+    self.kind = kind
+    self.text = text
+    self.displayName = displayName
+    self.localPath = localPath
+    self.mediaType = mediaType
+    self.byteCount = byteCount
+    self.isSensitiveSummary = isSensitiveSummary
   }
 }
 
@@ -214,13 +256,16 @@ extension GRDBUsageRepository {
     for configuration in defaults {
       try await database.write { db in
         let headerData = try JSONEncoder().encode(configuration.secretHeaderNames)
+        let nonSecretHeaderData = try JSONEncoder().encode(configuration.nonSecretHeaders)
+        let proxyData = try configuration.proxy.map { try JSONEncoder().encode($0) }
         try db.execute(
           sql: """
             INSERT OR IGNORE INTO ai_providers(
               id, kind, display_name, base_url, is_enabled, default_model_id,
               organization_id, project_id, secret_header_names_json,
-              request_timeout, allows_insecure_http, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              request_timeout, allows_insecure_http, updated_at,
+              api_style, proxy_metadata_json, non_secret_headers_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
           arguments: [
             configuration.id.rawValue, configuration.kind.rawValue,
@@ -228,7 +273,8 @@ extension GRDBUsageRepository {
             configuration.isEnabled, configuration.defaultModelID?.rawValue,
             configuration.organizationID, configuration.projectID, headerData,
             configuration.requestTimeoutSeconds, configuration.allowsInsecureHTTP,
-            Date().timeIntervalSince1970,
+            Date().timeIntervalSince1970, configuration.apiStyle.rawValue,
+            proxyData, nonSecretHeaderData,
           ]
         )
         if let defaultModelID = configuration.defaultModelID {
@@ -250,14 +296,17 @@ extension GRDBUsageRepository {
 
   public func saveAIProviderConfiguration(_ configuration: AIProviderConfiguration) async throws {
     let headerData = try JSONEncoder().encode(configuration.secretHeaderNames)
+    let nonSecretHeaderData = try JSONEncoder().encode(configuration.nonSecretHeaders)
+    let proxyData = try configuration.proxy.map { try JSONEncoder().encode($0) }
     try await database.write { db in
       try db.execute(
         sql: """
           INSERT INTO ai_providers(
             id, kind, display_name, base_url, is_enabled, default_model_id,
             organization_id, project_id, secret_header_names_json,
-            request_timeout, allows_insecure_http, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            request_timeout, allows_insecure_http, updated_at,
+            api_style, proxy_metadata_json, non_secret_headers_json
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET
             kind = excluded.kind,
             display_name = excluded.display_name,
@@ -269,6 +318,9 @@ extension GRDBUsageRepository {
             secret_header_names_json = excluded.secret_header_names_json,
             request_timeout = excluded.request_timeout,
             allows_insecure_http = excluded.allows_insecure_http,
+            api_style = excluded.api_style,
+            proxy_metadata_json = excluded.proxy_metadata_json,
+            non_secret_headers_json = excluded.non_secret_headers_json,
             updated_at = excluded.updated_at
           """,
         arguments: [
@@ -277,7 +329,8 @@ extension GRDBUsageRepository {
           configuration.isEnabled, configuration.defaultModelID?.rawValue,
           configuration.organizationID, configuration.projectID, headerData,
           configuration.requestTimeoutSeconds, configuration.allowsInsecureHTTP,
-          Date().timeIntervalSince1970,
+          Date().timeIntervalSince1970, configuration.apiStyle.rawValue,
+          proxyData, nonSecretHeaderData,
         ]
       )
     }
@@ -385,8 +438,8 @@ extension GRDBUsageRepository {
           INSERT INTO ai_messages(
             id, conversation_id, parent_message_id, role, text_content, provider_id,
             model_id, status, input_tokens, output_tokens, cached_input_tokens,
-            error_summary, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            error_summary, created_at, branch_id, branch_parent_message_id
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(id) DO UPDATE SET text_content = excluded.text_content,
             status = excluded.status, input_tokens = excluded.input_tokens,
             output_tokens = excluded.output_tokens, cached_input_tokens = excluded.cached_input_tokens,
@@ -398,6 +451,7 @@ extension GRDBUsageRepository {
           message.providerID?.rawValue, message.modelID?.rawValue, message.status.rawValue,
           message.usage.inputTokens, message.usage.outputTokens, message.usage.cachedInputTokens,
           message.errorSummary, message.createdAt.timeIntervalSince1970,
+          message.branchID?.uuidString, message.branchParentMessageID?.uuidString,
         ]
       )
       try db.execute(sql: "DELETE FROM ai_message_fts WHERE message_id = ?", arguments: [message.id.uuidString])
@@ -419,6 +473,53 @@ extension GRDBUsageRepository {
         sql: "SELECT * FROM ai_messages WHERE conversation_id = ? ORDER BY created_at, rowid",
         arguments: [conversationID.uuidString]
       ).compactMap(Self.decodeAIMessage)
+    }
+  }
+
+  public func deleteAIMessage(id: UUID) async throws {
+    try await database.write { db in
+      try db.execute(sql: "DELETE FROM ai_message_fts WHERE message_id = ?", arguments: [id.uuidString])
+      try db.execute(sql: "DELETE FROM ai_messages WHERE id = ?", arguments: [id.uuidString])
+    }
+  }
+
+  public func saveAIMessageParts(_ parts: [StoredAIMessagePart], messageID: UUID) async throws {
+    try await database.write { db in
+      try db.execute(sql: "DELETE FROM ai_message_parts WHERE message_id = ?", arguments: [messageID.uuidString])
+      for part in parts.sorted(by: { $0.sortOrder < $1.sortOrder }) {
+        try db.execute(
+          sql: """
+            INSERT INTO ai_message_parts(
+              id, message_id, sort_order, kind, text_content, display_name,
+              local_path, media_type, byte_count, is_sensitive_summary
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+          arguments: [
+            part.id.uuidString, messageID.uuidString, part.sortOrder, part.kind.rawValue,
+            part.text, part.displayName, part.localPath, part.mediaType,
+            part.byteCount, part.isSensitiveSummary,
+          ]
+        )
+      }
+    }
+  }
+
+  public func aiMessageParts(messageID: UUID) async throws -> [StoredAIMessagePart] {
+    try await database.read { db in
+      try Row.fetchAll(
+        db, sql: "SELECT * FROM ai_message_parts WHERE message_id = ? ORDER BY sort_order",
+        arguments: [messageID.uuidString]
+      ).compactMap { row in
+        guard let id = UUID(uuidString: row["id"]),
+          let kind = StoredAIMessagePartKind(rawValue: row["kind"])
+        else { return nil }
+        return StoredAIMessagePart(
+          id: id, messageID: messageID, sortOrder: row["sort_order"], kind: kind,
+          text: row["text_content"], displayName: row["display_name"],
+          localPath: row["local_path"], mediaType: row["media_type"],
+          byteCount: row["byte_count"], isSensitiveSummary: row["is_sensitive_summary"]
+        )
+      }
     }
   }
 
@@ -543,6 +644,14 @@ extension GRDBUsageRepository {
     else { return nil }
     let headerData: Data = row["secret_header_names_json"]
     let headers = (try? JSONDecoder().decode([String].self, from: headerData)) ?? []
+    let nonSecretHeaderData: Data? = row["non_secret_headers_json"]
+    let nonSecretHeaders = nonSecretHeaderData.flatMap {
+      try? JSONDecoder().decode([String: String].self, from: $0)
+    } ?? [:]
+    let proxyData: Data? = row["proxy_metadata_json"]
+    let proxy = proxyData.flatMap {
+      try? JSONDecoder().decode(AIProxyConfiguration.self, from: $0)
+    }
     let model: String? = row["default_model_id"]
     return AIProviderConfiguration(
       id: AIProviderID(rawValue: row["id"]), kind: kind,
@@ -550,7 +659,10 @@ extension GRDBUsageRepository {
       defaultModelID: model.map(AIModelID.init(rawValue:)),
       organizationID: row["organization_id"], projectID: row["project_id"],
       secretHeaderNames: headers, requestTimeoutSeconds: row["request_timeout"],
-      allowsInsecureHTTP: row["allows_insecure_http"]
+      allowsInsecureHTTP: row["allows_insecure_http"],
+      apiStyle: AIAPIStyle(rawValue: row["api_style"]) ?? .automatic,
+      nonSecretHeaders: nonSecretHeaders,
+      proxy: proxy
     )
   }
 
@@ -571,10 +683,14 @@ extension GRDBUsageRepository {
       let status = StoredAIMessageStatus(rawValue: row["status"])
     else { return nil }
     let parent: String? = row["parent_message_id"]
+    let branch: String? = row["branch_id"]
+    let branchParent: String? = row["branch_parent_message_id"]
     let provider: String? = row["provider_id"]
     let model: String? = row["model_id"]
     return StoredAIMessage(
       id: id, conversationID: conversationID, parentMessageID: parent.flatMap(UUID.init(uuidString:)),
+      branchID: branch.flatMap(UUID.init(uuidString:)),
+      branchParentMessageID: branchParent.flatMap(UUID.init(uuidString:)),
       role: role, text: row["text_content"],
       providerID: provider.map(AIProviderID.init(rawValue:)),
       modelID: model.map(AIModelID.init(rawValue:)), status: status,

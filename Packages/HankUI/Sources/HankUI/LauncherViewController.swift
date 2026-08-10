@@ -14,6 +14,9 @@ public protocol LauncherViewControllerDelegate: AnyObject {
 public final class LauncherViewController: NSViewController {
   public weak var delegate: (any LauncherViewControllerDelegate)?
   public var iconProvider: ((IconSource) -> NSImage?)?
+  public var onAIStop: (() -> Void)?
+  public var onAIRetry: (() -> Void)?
+  public var onAIPaste: ((String) -> Void)?
 
   private enum Mode {
     case results
@@ -35,6 +38,7 @@ public final class LauncherViewController: NSViewController {
   private let scrollView = NSScrollView()
   private let tableView = NSTableView()
   private let footerLabel = NSTextField(labelWithString: "")
+  private let performanceHUDLabel = NSTextField(labelWithString: "")
   private let emptyTitle = NSTextField(labelWithString: "")
   private let emptySubtitle = NSTextField(labelWithString: "")
   private let emptyContainer = NSStackView()
@@ -50,6 +54,9 @@ public final class LauncherViewController: NSViewController {
   private let aiMetadata = NSTextField(labelWithString: "")
   private let aiTextView = NSTextView()
   private let aiProgress = NSProgressIndicator()
+  private let aiStopButton = NSButton(title: "Stop", target: nil, action: nil)
+  private let aiRetryButton = NSButton(title: "Retry", target: nil, action: nil)
+  private let aiPasteButton = NSButton(title: "Paste", target: nil, action: nil)
   private let aiCopyButton = NSButton(title: "Copy", target: nil, action: nil)
   private let aiCloseButton = NSButton(title: "Close", target: nil, action: nil)
 
@@ -74,6 +81,7 @@ public final class LauncherViewController: NSViewController {
     configureSearchField()
     configureTable()
     configureFooter()
+    configurePerformanceHUD()
     configureEmptyState()
     configurePermissionOverlay()
     configureAIOverlay()
@@ -146,6 +154,18 @@ public final class LauncherViewController: NSViewController {
     updateFooter()
   }
 
+  public func setPerformanceHUD(
+    enabled: Bool,
+    hotKeyMilliseconds: Double?,
+    queryMilliseconds: Double?
+  ) {
+    performanceHUDLabel.isHidden = !enabled
+    guard enabled else { return }
+    let hotKey = hotKeyMilliseconds.map { String(format: "%.1f ms", $0) } ?? "—"
+    let query = queryMilliseconds.map { String(format: "%.1f ms", $0) } ?? "—"
+    performanceHUDLabel.stringValue = "Frame \(hotKey)  ·  Query \(query)"
+  }
+
   public func showExecutionReport(_ report: CommandExecutionReport) {
     let detail = report.details.prefix(2).joined(separator: " · ")
     footerLabel.stringValue = detail.isEmpty ? report.title : "\(report.title) · \(detail)"
@@ -197,6 +217,9 @@ public final class LauncherViewController: NSViewController {
     aiProgress.isHidden = !isStreaming
     if isStreaming { aiProgress.startAnimation(nil) } else { aiProgress.stopAnimation(nil) }
     aiCopyButton.isEnabled = !text.isEmpty
+    aiPasteButton.isEnabled = !text.isEmpty && !isStreaming
+    aiStopButton.isHidden = !isStreaming
+    aiRetryButton.isHidden = isStreaming
     aiOverlay.isHidden = false
     aiTextView.scrollToEndOfDocument(nil)
     view.window?.makeFirstResponder(aiTextView)
@@ -325,6 +348,16 @@ public final class LauncherViewController: NSViewController {
     visualEffectView.addSubview(footerLabel)
   }
 
+  private func configurePerformanceHUD() {
+    performanceHUDLabel.font = .monospacedSystemFont(ofSize: 10, weight: .medium)
+    performanceHUDLabel.textColor = .systemOrange
+    performanceHUDLabel.alignment = .left
+    performanceHUDLabel.isHidden = true
+    performanceHUDLabel.translatesAutoresizingMaskIntoConstraints = false
+    performanceHUDLabel.setAccessibilityLabel("Hank performance measurements")
+    visualEffectView.addSubview(performanceHUDLabel)
+  }
+
   private func configureEmptyState() {
     emptyTitle.font = .systemFont(ofSize: 15, weight: .semibold)
     emptyTitle.alignment = .center
@@ -420,6 +453,14 @@ public final class LauncherViewController: NSViewController {
 
     aiCopyButton.target = self
     aiCopyButton.action = #selector(copyAIResponse)
+    aiPasteButton.target = self
+    aiPasteButton.action = #selector(pasteAIResponse)
+    aiPasteButton.keyEquivalent = "\r"
+    aiPasteButton.keyEquivalentModifierMask = [.command]
+    aiStopButton.target = self
+    aiStopButton.action = #selector(stopAIResponse)
+    aiRetryButton.target = self
+    aiRetryButton.action = #selector(retryAIResponse)
     aiCloseButton.target = self
     aiCloseButton.action = #selector(closeAIResponse)
     aiCloseButton.keyEquivalent = "\u{1b}"
@@ -429,7 +470,8 @@ public final class LauncherViewController: NSViewController {
     header.alignment = .centerY
     header.spacing = 8
     aiMetadata.setContentHuggingPriority(.defaultLow, for: .horizontal)
-    let buttons = NSStackView(views: [aiCloseButton, aiCopyButton])
+    let buttons = NSStackView(
+      views: [aiCloseButton, aiStopButton, aiRetryButton, aiCopyButton, aiPasteButton])
     buttons.orientation = .horizontal
     buttons.spacing = 8
     let stack = NSStackView(views: [header, responseScroll, buttons])
@@ -475,6 +517,10 @@ public final class LauncherViewController: NSViewController {
       footerLabel.bottomAnchor.constraint(equalTo: visualEffectView.bottomAnchor, constant: -10),
       footerLabel.heightAnchor.constraint(equalToConstant: 17),
 
+      performanceHUDLabel.leadingAnchor.constraint(
+        equalTo: visualEffectView.leadingAnchor, constant: 16),
+      performanceHUDLabel.centerYAnchor.constraint(equalTo: footerLabel.centerYAnchor),
+
       emptyContainer.centerXAnchor.constraint(equalTo: scrollView.centerXAnchor),
       emptyContainer.centerYAnchor.constraint(equalTo: scrollView.centerYAnchor),
 
@@ -503,6 +549,20 @@ public final class LauncherViewController: NSViewController {
     pasteboard.clearContents()
     pasteboard.setString(aiTextView.string, forType: .string)
     aiMetadata.stringValue = "Copied"
+  }
+
+  @objc private func pasteAIResponse() {
+    guard !aiTextView.string.isEmpty else { return }
+    onAIPaste?(aiTextView.string)
+  }
+
+  @objc private func stopAIResponse() {
+    aiMetadata.stringValue = "Stopping…"
+    onAIStop?()
+  }
+
+  @objc private func retryAIResponse() {
+    onAIRetry?()
   }
 
   @objc private func closeAIResponse() {

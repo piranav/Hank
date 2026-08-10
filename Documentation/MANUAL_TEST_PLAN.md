@@ -1,4 +1,4 @@
-# Hank 0.4 Manual Acceptance Checklist
+# Hank 0.4.1 Beta Manual Acceptance Checklist
 
 Run these checks from a signed Xcode Debug build. Use the current M1/8 GB Mac with both the internal display and ultrawide connected.
 
@@ -8,7 +8,7 @@ Run these checks from a signed Xcode Debug build. Use the current M1/8 GB Mac wi
 - Invoke Hank from a normal app, a full-screen app, and each display. Confirm the panel appears on the display containing the pointer without switching Spaces.
 - Press Escape and click into another app. Confirm Hank dismisses and does not steal focus back after a deliberate app switch.
 - Repeat show/hide 100 times, then invoke after a long idle period. Confirm the same panel instance remains responsive.
-- Confirm Hank appears in the Dock and Command-Tab with the current app icon.
+- Confirm Hank does not appear in the Dock or Command-Tab, while its menu-bar item, Settings, AI Chat, launcher command, and Quit paths remain available.
 
 ## Search and actions
 
@@ -27,6 +27,10 @@ Run these checks from a signed Xcode Debug build. Use the current M1/8 GB Mac wi
 - Toggle menu-bar visibility while a valid hotkey exists; confirm Settings and Quit remain searchable commands.
 - Toggle Launch at Login and verify the state under **System Settings → General → Login Items**.
 - Change theme, text size, and panel size; close Settings, reopen Hank, and verify persistence.
+- Open the Spotlight shortcut settings link. Enable one double-tap modifier,
+  grant Input Monitoring only when asked, test slow taps/chords, then disable it.
+- Enable the performance HUD and export diagnostics. Confirm the export contains
+  no API keys, clipboard/selection contents, AI prompts, or attachment bodies.
 
 ## Performance
 
@@ -91,3 +95,43 @@ Run these checks from a signed Xcode Debug build. Use the current M1/8 GB Mac wi
 - Create commands using `{argument}`, `{selection}`, `{clipboard}`, and `{browser_tab}`. Test show/copy/paste/append/replace-selection, alias, favorite, and optional command hotkey behavior.
 - Enable Chat tools. Confirm every file-search, file-read, and clipboard-history request shows exact arguments and an Allow Once/Deny dialog; denying runs no handler. Confirm tools are off again in a fresh launch.
 - Configure Ollama or a custom local provider. Confirm plain HTTP is rejected for public hosts and works only after explicit approval for localhost/private-network hosts.
+- For OpenAI, exercise Automatic, Responses, and Chat Completions API styles.
+  Verify organization/project IDs, timeout, public/secret headers, and HTTP,
+  HTTPS, and SOCKS proxy controls; confirm secret values remain Keychain-only.
+- In Quick AI, exercise Stop, Retry, Copy, and Command-Return Paste. Confirm the
+  launcher remains visible for success, cancellation, malformed streams, HTTP
+  errors, and offline failures, and shows token/cost data only when known.
+- In AI Chat, verify fenced-code highlighting/copy, regenerate, edit/resend,
+  fork, delete, Markdown export, conversation FTS, preset default contexts, and
+  preset JSON import/export.
+- Type `@` and test the native picker plus its accessible menu alternative.
+  Confirm model capability gating, live token estimates, oversized-request
+  blocking, browser redirect/size/time limits, and memory-only clipboard and
+  selection bodies.
+- Confirm `@command` lists only capture-safe, non-destructive textual commands.
+  Exercise calendar lookup, confirmed reminder creation, and BYOK Brave/Tavily
+  search; every exact tool call must still require Allow Once/Deny.
+
+## Small utility catalogue
+
+- Edit and reopen the Markdown scratchpad. Restart Hank and confirm its one
+  local document is preserved.
+- Create 15-minute, 30-minute, one-hour, custom, and indefinite timers/alarms.
+  Confirm notification access is requested only on first use, active countdowns
+  appear in the menu bar, survive restart, and can be cancelled.
+- Invoke weather, Giphy, and Tenor searches explicitly. Confirm there are no
+  background requests and GIF credentials remain device-local Keychain items.
+- Exercise password, UUID, lorem, SHA-256/SHA-512, legacy hash, Base64, JWT,
+  URL, JSON, SQL, and QR transforms with invalid as well as valid input. Confirm
+  JWT and legacy hashes remain clearly labeled with their security limitations.
+- Read a QR from the clipboard/selected image, look up a Dictionary definition,
+  run an on-device translation, and complete typing practice. Confirm reduced
+  motion suppresses confetti motion and the overlay never intercepts clicks.
+
+## Beta artifact verification
+
+- Run `Tools/build_beta.sh` with the trusted `Hank Beta` identity. Confirm the
+  generated app is arm64-only, hardened, has no `get-task-allow` entitlement or
+  LLVM coverage runtime, and reports version `0.4.1` build `5`.
+- Verify `SHA256SUMS.txt`, the DMG checksum, strict code signature, entitlements,
+  and expected Gatekeeper rejection for this self-signed, unnotarized beta.

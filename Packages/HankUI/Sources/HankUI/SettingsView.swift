@@ -68,13 +68,35 @@ public struct SnippetSettingsItem: Identifiable, Hashable, Sendable {
   public var keyword: String
   public var body: String
   public var isEnabled: Bool
+  public var folderID: String
+  public var excludedBundleIdentifiers: String
 
-  public init(id: String, name: String, keyword: String, body: String, isEnabled: Bool) {
+  public init(
+    id: String,
+    name: String,
+    keyword: String,
+    body: String,
+    isEnabled: Bool,
+    folderID: String = "",
+    excludedBundleIdentifiers: String = ""
+  ) {
     self.id = id
     self.name = name
     self.keyword = keyword
     self.body = body
     self.isEnabled = isEnabled
+    self.folderID = folderID
+    self.excludedBundleIdentifiers = excludedBundleIdentifiers
+  }
+}
+
+public struct SnippetFolderSettingsItem: Identifiable, Hashable, Sendable {
+  public let id: String
+  public var name: String
+
+  public init(id: String, name: String) {
+    self.id = id
+    self.name = name
   }
 }
 
@@ -113,6 +135,18 @@ public struct AIProviderSettingsItem: Identifiable, Hashable, Sendable {
   public var models: [AIModelDescriptor]
   public var status: String?
   public var allowsInsecureHTTP: Bool
+  public var apiStyle: AIAPIStyle
+  public var organizationID: String
+  public var projectID: String
+  public var requestTimeoutSeconds: Int
+  public var nonSecretHeadersText: String
+  public var secretHeadersText: String
+  public var proxyEnabled: Bool
+  public var proxyKind: AIProxyKind
+  public var proxyHost: String
+  public var proxyPort: Int
+  public var proxyUsername: String
+  public var proxyPasswordInput: String
 
   public init(
     id: AIProviderID,
@@ -125,7 +159,19 @@ public struct AIProviderSettingsItem: Identifiable, Hashable, Sendable {
     hasStoredCredential: Bool = false,
     models: [AIModelDescriptor] = [],
     status: String? = nil,
-    allowsInsecureHTTP: Bool = false
+    allowsInsecureHTTP: Bool = false,
+    apiStyle: AIAPIStyle = .automatic,
+    organizationID: String = "",
+    projectID: String = "",
+    requestTimeoutSeconds: Int = 60,
+    nonSecretHeadersText: String = "",
+    secretHeadersText: String = "",
+    proxyEnabled: Bool = false,
+    proxyKind: AIProxyKind = .https,
+    proxyHost: String = "",
+    proxyPort: Int = 0,
+    proxyUsername: String = "",
+    proxyPasswordInput: String = ""
   ) {
     self.id = id
     self.kind = kind
@@ -138,6 +184,18 @@ public struct AIProviderSettingsItem: Identifiable, Hashable, Sendable {
     self.models = models
     self.status = status
     self.allowsInsecureHTTP = allowsInsecureHTTP
+    self.apiStyle = apiStyle
+    self.organizationID = organizationID
+    self.projectID = projectID
+    self.requestTimeoutSeconds = requestTimeoutSeconds
+    self.nonSecretHeadersText = nonSecretHeadersText
+    self.secretHeadersText = secretHeadersText
+    self.proxyEnabled = proxyEnabled
+    self.proxyKind = proxyKind
+    self.proxyHost = proxyHost
+    self.proxyPort = proxyPort
+    self.proxyUsername = proxyUsername
+    self.proxyPasswordInput = proxyPasswordInput
   }
 }
 
@@ -175,10 +233,12 @@ public struct AIPresetSettingsItem: Identifiable, Hashable, Sendable {
   public var systemPrompt: String
   public var temperature: Double
   public var toolsEnabled: Bool
+  public var defaultContextsText: String
 
   public init(
     id: String, name: String, providerID: String, modelID: String,
-    systemPrompt: String = "", temperature: Double = 0.7, toolsEnabled: Bool = false
+    systemPrompt: String = "", temperature: Double = 0.7, toolsEnabled: Bool = false,
+    defaultContextsText: String = ""
   ) {
     self.id = id
     self.name = name
@@ -187,6 +247,7 @@ public struct AIPresetSettingsItem: Identifiable, Hashable, Sendable {
     self.systemPrompt = systemPrompt
     self.temperature = temperature
     self.toolsEnabled = toolsEnabled
+    self.defaultContextsText = defaultContextsText
   }
 }
 
@@ -195,6 +256,7 @@ public final class SettingsViewModel: ObservableObject {
   @Published public var hotKey: HotKey
   @Published public var menuBarEnabled: Bool
   @Published public var launchAtLogin: Bool
+  @Published public var doubleTapModifier: DoubleTapModifier
   @Published public var appearance: HankAppearance
   @Published public var textScale: Double
   @Published public var panelSize: HankPanelSize
@@ -213,6 +275,7 @@ public final class SettingsViewModel: ObservableObject {
   @Published public var snippetExpansionEnabled = false
   @Published public var snippetShellEnabled = false
   @Published public var snippets: [SnippetSettingsItem] = []
+  @Published public var snippetFolders: [SnippetFolderSettingsItem] = []
   @Published public var permissions: [PermissionSettingsItem] = []
   @Published public var clipboardExclusions: [ClipboardExclusionSettingsItem] = []
   @Published public var accessibilityStatus = "Not granted"
@@ -225,9 +288,13 @@ public final class SettingsViewModel: ObservableObject {
   @Published public var aiCommands: [AICommandSettingsItem] = []
   @Published public var defaultAIProviderID = ""
   @Published public var aiPresets: [AIPresetSettingsItem] = []
+  @Published public var braveSearchKeyInput = ""
+  @Published public var tavilySearchKeyInput = ""
+  @Published public var performanceHUDEnabled = false
 
   public let applicationSupportPath: String
   public let cachePath: String
+  public let logsPath: String
   public let version: String
   public let picturesCapturePath: String
   public let movieRecordingsPath: String
@@ -236,6 +303,8 @@ public final class SettingsViewModel: ObservableObject {
   public var onHotKeyChanged: ((HotKey) -> Void)?
   public var onMenuBarChanged: ((Bool) -> Void)?
   public var onLaunchAtLoginChanged: ((Bool) -> Void)?
+  public var onDoubleTapModifierChanged: ((DoubleTapModifier) -> Void)?
+  public var onSpotlightSettingsOpened: (() -> Void)?
   public var onAppearanceChanged: ((HankVisualConfiguration) -> Void)?
   public var onCommandChanged: ((CommandSettingsItem) -> Void)?
   public var onQuicklinkChanged: ((QuicklinkSettingsItem) -> Void)?
@@ -256,6 +325,9 @@ public final class SettingsViewModel: ObservableObject {
   public var onSnippetChanged: ((SnippetSettingsItem) -> Void)?
   public var onSnippetCreated: (() -> Void)?
   public var onSnippetDeleted: ((String) -> Void)?
+  public var onSnippetFolderCreated: ((String) -> Void)?
+  public var onSnippetFolderChanged: ((SnippetFolderSettingsItem) -> Void)?
+  public var onSnippetFolderDeleted: ((String) -> Void)?
   public var onPermissionSettingsOpened: ((PermissionKind) -> Void)?
   public var onClipboardExclusionAdded: ((String, String) -> Void)?
   public var onClipboardExclusionRemoved: ((String) -> Void)?
@@ -278,19 +350,26 @@ public final class SettingsViewModel: ObservableObject {
   public var onAICommandCreated: (() -> Void)?
   public var onAICommandDeleted: ((String) -> Void)?
   public var onDefaultAIProviderChanged: ((String) -> Void)?
+  public var onAIWebSearchCredentialChanged: ((String, String) -> Void)?
   public var onAIPresetChanged: ((AIPresetSettingsItem) -> Void)?
   public var onAIPresetCreated: (() -> Void)?
   public var onAIPresetDeleted: ((String) -> Void)?
+  public var onAIPresetsImported: (() -> Void)?
+  public var onAIPresetsExported: (() -> Void)?
+  public var onPerformanceHUDChanged: ((Bool) -> Void)?
+  public var onDiagnosticsExportRequested: (() -> Void)?
 
   public init(
     hotKey: HotKey,
     menuBarEnabled: Bool,
     launchAtLogin: Bool,
+    doubleTapModifier: DoubleTapModifier = .disabled,
     appearance: HankAppearance,
     textScale: Double,
     panelSize: HankPanelSize,
     applicationSupportPath: String,
     cachePath: String,
+    logsPath: String,
     version: String,
     picturesCapturePath: String,
     movieRecordingsPath: String,
@@ -299,11 +378,13 @@ public final class SettingsViewModel: ObservableObject {
     self.hotKey = hotKey
     self.menuBarEnabled = menuBarEnabled
     self.launchAtLogin = launchAtLogin
+    self.doubleTapModifier = doubleTapModifier
     self.appearance = appearance
     self.textScale = textScale
     self.panelSize = panelSize
     self.applicationSupportPath = applicationSupportPath
     self.cachePath = cachePath
+    self.logsPath = logsPath
     self.version = version
     self.picturesCapturePath = picturesCapturePath
     self.movieRecordingsPath = movieRecordingsPath
@@ -326,6 +407,7 @@ public struct SettingsRootView: View {
   @ObservedObject private var model: SettingsViewModel
   @State private var exclusionBundleIdentifier = ""
   @State private var exclusionDisplayName = ""
+  @State private var newSnippetFolderName = ""
 
   public init(model: SettingsViewModel) {
     self.model = model
@@ -467,6 +549,64 @@ public struct SettingsRootView: View {
                 }
               }
 
+              DisclosureGroup("Advanced connection") {
+                VStack(alignment: .leading, spacing: 9) {
+                  if provider.kind == .openAI {
+                    Picker("OpenAI API", selection: $provider.apiStyle) {
+                      Text("Automatic").tag(AIAPIStyle.automatic)
+                      Text("Responses").tag(AIAPIStyle.responses)
+                      Text("Chat Completions").tag(AIAPIStyle.chatCompletions)
+                    }
+                    .pickerStyle(.segmented)
+                  }
+                  HStack {
+                    TextField("Organization ID", text: $provider.organizationID)
+                    TextField("Project ID", text: $provider.projectID)
+                    TextField(
+                      "Timeout (seconds)",
+                      value: $provider.requestTimeoutSeconds,
+                      format: .number
+                    )
+                    .frame(width: 140)
+                  }
+                  Text("Non-secret headers (one `Name: value` per line)")
+                    .font(.caption).foregroundStyle(.secondary)
+                  TextEditor(text: $provider.nonSecretHeadersText)
+                    .font(.system(.caption, design: .monospaced))
+                    .frame(height: 48)
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(.quaternary))
+                  Text("Secret headers (values are saved to Keychain and never shown again)")
+                    .font(.caption).foregroundStyle(.secondary)
+                  TextEditor(text: $provider.secretHeadersText)
+                    .font(.system(.caption, design: .monospaced))
+                    .frame(height: 48)
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(.quaternary))
+                  Toggle("Use proxy", isOn: $provider.proxyEnabled)
+                  if provider.proxyEnabled {
+                    HStack {
+                      Picker("Type", selection: $provider.proxyKind) {
+                        Text("HTTP").tag(AIProxyKind.http)
+                        Text("HTTPS").tag(AIProxyKind.https)
+                        Text("SOCKS5").tag(AIProxyKind.socks5)
+                      }
+                      .frame(width: 150)
+                      TextField("Host", text: $provider.proxyHost)
+                      TextField("Port", value: $provider.proxyPort, format: .number)
+                        .frame(width: 90)
+                      TextField("Username", text: $provider.proxyUsername)
+                      SecureField("Password", text: $provider.proxyPasswordInput)
+                    }
+                  }
+                  HStack {
+                    Spacer()
+                    Button("Save Advanced Settings") {
+                      model.onAIProviderChanged?(provider)
+                    }
+                  }
+                }
+                .padding(.top, 6)
+              }
+
               HStack {
                 Button("Test Connection") {
                   model.onAIProviderValidationRequested?(provider.id)
@@ -541,6 +681,8 @@ public struct SettingsRootView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
               Spacer()
+              Button("Import JSON…") { model.onAIPresetsImported?() }
+              Button("Export JSON…") { model.onAIPresetsExported?() }
               Button("New Preset") { model.onAIPresetCreated?() }
             }
             ForEach($model.aiPresets) { $preset in
@@ -557,6 +699,11 @@ public struct SettingsRootView: View {
                   } label: { Image(systemName: "trash") }
                     .buttonStyle(.borderless)
                 }
+                TextField(
+                  "Default contexts: file, clipboard, selection, browser, screen, command",
+                  text: $preset.defaultContextsText
+                )
+                .textFieldStyle(.roundedBorder)
                 HStack {
                   TextField("System prompt", text: $preset.systemPrompt)
                     .textFieldStyle(.roundedBorder)
@@ -566,6 +713,31 @@ public struct SettingsRootView: View {
                     .font(.caption.monospacedDigit()).frame(width: 28)
                 }
               }
+            }
+          }
+          .padding(8)
+        }
+
+        GroupBox("AI Web Search Keys") {
+          VStack(alignment: .leading, spacing: 9) {
+            Text("Optional BYOK credentials for confirmation-gated Brave and Tavily chat tools. Keys are device-local Keychain items; tools remain off on every launch.")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+            HStack {
+              SecureField("Brave Search API key", text: $model.braveSearchKeyInput)
+              Button("Save Brave Key") {
+                model.onAIWebSearchCredentialChanged?("brave", model.braveSearchKeyInput)
+                model.braveSearchKeyInput = ""
+              }
+              .disabled(model.braveSearchKeyInput.isEmpty)
+            }
+            HStack {
+              SecureField("Tavily API key", text: $model.tavilySearchKeyInput)
+              Button("Save Tavily Key") {
+                model.onAIWebSearchCredentialChanged?("tavily", model.tavilySearchKeyInput)
+                model.tavilySearchKeyInput = ""
+              }
+              .disabled(model.tavilySearchKeyInput.isEmpty)
             }
           }
           .padding(8)
@@ -603,6 +775,31 @@ public struct SettingsRootView: View {
               model.onMenuBarChanged?($0)
             }
           ))
+
+        Picker(
+          "Double-tap shortcut",
+          selection: Binding(
+            get: { model.doubleTapModifier },
+            set: {
+              model.doubleTapModifier = $0
+              model.onDoubleTapModifierChanged?($0)
+            }
+          )
+        ) {
+          ForEach(DoubleTapModifier.allCases) { modifier in
+            Text(modifier.title).tag(modifier)
+          }
+        }
+
+        HStack {
+          Text("Spotlight using your preferred shortcut?")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+          Spacer()
+          Button("Open Keyboard Shortcuts…") {
+            model.onSpotlightSettingsOpened?()
+          }
+        }
 
         Toggle(
           "Launch Hank at login",
@@ -708,6 +905,28 @@ public struct SettingsRootView: View {
       Section("Local data") {
         pathRow(title: "Application Support", path: model.applicationSupportPath)
         pathRow(title: "Caches", path: model.cachePath)
+        pathRow(title: "Logs", path: model.logsPath)
+      }
+
+      Section("Engineering") {
+        Toggle(
+          "Show performance HUD in launcher",
+          isOn: Binding(
+            get: { model.performanceHUDEnabled },
+            set: {
+              model.performanceHUDEnabled = $0
+              model.onPerformanceHUDChanged?($0)
+            }
+          )
+        )
+        Button("Export Redacted Diagnostics…") {
+          model.onDiagnosticsExportRequested?()
+        }
+        Text(
+          "The export contains build, platform, settings state, paths, and timings only. It never includes credentials, clipboard or selection contents, AI prompts, or attachment bodies."
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
       }
     }
     .formStyle(.grouped)
@@ -966,10 +1185,33 @@ public struct SettingsRootView: View {
         Button("New Snippet") { model.onSnippetCreated?() }
       }
       Text(
-        "Placeholders: {clipboard}, {selection}, {date:yyyy-MM-dd|+1d}, {time:HH:mm}, {cursor}, {argument:name}, {uuid}, and opt-in {shell:command}."
+        "Placeholders: {clipboard}, {selection}, {date:yyyy-MM-dd|+1d}, {time:HH:mm}, {cursor}, {argument:name|default}, {uuid}, and opt-in {shell:command}. Attribute syntax such as {argument name=\"customer\" default=\"friend\"} also works."
       )
       .font(.caption)
       .foregroundStyle(.secondary)
+
+      GroupBox("Folders") {
+        VStack(alignment: .leading, spacing: 7) {
+          ForEach($model.snippetFolders) { $folder in
+            HStack {
+              TextField("Folder name", text: $folder.name)
+              Button("Save") { model.onSnippetFolderChanged?(folder) }
+              Button(role: .destructive) {
+                model.onSnippetFolderDeleted?(folder.id)
+              } label: { Image(systemName: "trash") }
+            }
+          }
+          HStack {
+            TextField("New folder", text: $newSnippetFolderName)
+            Button("Add Folder") {
+              let name = newSnippetFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
+              guard !name.isEmpty else { return }
+              model.onSnippetFolderCreated?(name)
+              newSnippetFolderName = ""
+            }
+          }
+        }
+      }
 
       List {
         ForEach($model.snippets) { $snippet in
@@ -993,6 +1235,20 @@ public struct SettingsRootView: View {
               .font(.system(.body, design: .monospaced))
               .frame(minHeight: 58, maxHeight: 90)
               .overlay(RoundedRectangle(cornerRadius: 5).stroke(.quaternary))
+            HStack {
+              Picker("Folder", selection: $snippet.folderID) {
+                Text("No Folder").tag("")
+                ForEach(model.snippetFolders) { folder in
+                  Text(folder.name).tag(folder.id)
+                }
+              }
+              .frame(width: 240)
+              TextField(
+                "Excluded app bundle IDs (comma separated)",
+                text: $snippet.excludedBundleIdentifiers
+              )
+              .textFieldStyle(.roundedBorder)
+            }
           }
           .padding(.vertical, 5)
         }

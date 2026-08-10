@@ -32,7 +32,9 @@ final class AppCoordinator: NSObject {
   private let applicationIndexer: ApplicationIndexer
   private let hotKeyRegistrar = GlobalHotKeyRegistrar()
   private let commandHotKeyCenter = CommandHotKeyCenter()
+  private let doubleTapModifierMonitor = DoubleTapModifierMonitor()
   private let performanceMetrics = LauncherPerformanceMetrics()
+  private let diagnosticCenter: DiagnosticCenter
   private let iconCache: ApplicationIconCache
   private let calculatorEngine: CalculatorEngine
   private let fileSearchAccessManager: FileSearchAccessManager
@@ -46,6 +48,8 @@ final class AppCoordinator: NSObject {
   private let menuSearchCache = MenuSearchCache()
   private let selectionService: SelectionService
   private let aiCredentialVault: KeychainCredentialVault
+  private let utilityCredentialVault = KeychainCredentialVault(
+    service: "com.piranav.Hank.utilities")
   private let aiService: AIService
   private let aiToolRegistry = AIToolRegistry()
   private let aiToolAuthorizer = AIAlertToolAuthorizer()
@@ -78,10 +82,14 @@ final class AppCoordinator: NSObject {
   private var utilityActivityMessage: String?
   private var directInvocationTargetApplication: NSRunningApplication?
   private var accessibilityPermissionTask: Task<Void, Never>?
+  private var activeAIExecutionTask: Task<Void, Never>?
+  private var activeAIExecutionID: UUID?
+  private var lastAIInvocation: (CommandActionDescriptor, CommandDescriptor)?
   private var hasReadyAIProvider = false
 
   init(paths: HankPaths, usageRepository: GRDBUsageRepository) {
     self.paths = paths
+    diagnosticCenter = DiagnosticCenter(directory: paths.logs)
     self.usageRepository = usageRepository
     let appPreferences = AppPreferences()
     preferences = appPreferences
@@ -125,11 +133,13 @@ final class AppCoordinator: NSObject {
       hotKey: preferences.hotKey,
       menuBarEnabled: preferences.menuBarEnabled,
       launchAtLogin: SMAppService.mainApp.status == .enabled,
+      doubleTapModifier: appPreferences.doubleTapModifier,
       appearance: preferences.appearance,
       textScale: preferences.textScale,
       panelSize: preferences.panelSize,
       applicationSupportPath: paths.applicationSupport.path,
       cachePath: paths.caches.path,
+      logsPath: paths.logs.path,
       version: version,
       picturesCapturePath: paths.picturesCaptureURL.path,
       movieRecordingsPath: paths.movieRecordingsURL.path,
@@ -151,6 +161,31 @@ final class AppCoordinator: NSObject {
       }
     }
     launcherViewController.apply(configuration: preferences.visualConfiguration)
+    launcherViewController.onAIStop = { [weak self] in
+      self?.activeAIExecutionTask?.cancel()
+    }
+    launcherViewController.onAIRetry = { [weak self] in
+      guard let self, let invocation = self.lastAIInvocation else { return }
+      self.performAuthorized(action: invocation.0, for: invocation.1)
+    }
+    launcherViewController.onAIPaste = { [weak self] text in
+      guard let self else { return }
+      Task { @MainActor [weak self] in
+        guard let self else { return }
+        do {
+          let item = StoredClipboardItem(
+            kind: .text,
+            text: text,
+            contentHash: "quick-ai.\(UUID().uuidString.lowercased())"
+          )
+          try await self.pasteService.paste(item, into: self.phase3TargetApplication())
+          self.launcherViewController.dismissAIResponse()
+          self.panelPresenter.hide(restoreTarget: false)
+        } catch {
+          self.present(error: error)
+        }
+      }
+    }
     panel.contentViewController = launcherViewController
     panelPresenter.onDismiss = { [weak self] in
       self?.searchTask?.cancel()
@@ -158,6 +193,7 @@ final class AppCoordinator: NSObject {
       self?.rootFileSearchQuery = nil
     }
     configureSettingsCallbacks()
+    settingsModel.performanceHUDEnabled = preferences.performanceHUDEnabled
     settingsModel.clipboardEnabled = preferences.clipboardEnabled
     settingsModel.clipboardRetentionDays = preferences.clipboardRetention.rawValue
     settingsModel.fileSearchWholeDisk = preferences.fileSearchWholeDisk
@@ -186,11 +222,13 @@ final class AppCoordinator: NSObject {
   }
 
   func start() {
-    NSApp.setActivationPolicy(.regular)
+    NSApp.setActivationPolicy(.accessory)
     configureMenuBar()
     registerHotKey(preferences.hotKey, persistOnSuccess: false)
+    configureDoubleTapModifier(preferences.doubleTapModifier, requestPermission: false)
     observeWorkspace()
     panelPresenter.prewarm()
+    Task { await diagnosticCenter.record(category: "lifecycle", event: "application started") }
 
     Task { [weak self] in
       guard let self else { return }
@@ -228,6 +266,7 @@ final class AppCoordinator: NSObject {
       await self.providerRegistry.register(ColorProvider(repository: self.usageRepository))
       await self.providerRegistry.register(SnippetProvider(repository: self.usageRepository))
       await self.providerRegistry.register(SystemUtilityProvider())
+      await self.providerRegistry.register(SmallUtilityProvider())
       await self.providerRegistry.register(AIAskProvider())
       await self.aiToolRegistry.register(
         FileSearchAIToolHandler(
@@ -239,6 +278,12 @@ final class AppCoordinator: NSObject {
       await self.aiToolRegistry.register(ReadFileAIToolHandler())
       await self.aiToolRegistry.register(
         ClipboardSearchAIToolHandler(repository: self.usageRepository))
+      await self.aiToolRegistry.register(CalendarLookupAIToolHandler())
+      await self.aiToolRegistry.register(CreateReminderAIToolHandler())
+      await self.aiToolRegistry.register(
+        WebSearchAIToolHandler(provider: .brave, vault: self.aiCredentialVault))
+      await self.aiToolRegistry.register(
+        WebSearchAIToolHandler(provider: .tavily, vault: self.aiCredentialVault))
       await self.dispatcher.register(
         namespace: "clipboard",
         executor: ClipboardCommandExecutor(
@@ -281,6 +326,15 @@ final class AppCoordinator: NSObject {
           activityChanged: { [weak self] message in self?.setUtilityActivity(message) }
         )
       )
+      await self.dispatcher.register(
+        namespace: "small",
+        executor: SmallUtilityExecutor(
+          repository: self.usageRepository,
+          credentials: self.utilityCredentialVault,
+          cacheDirectory: self.paths.generatedDataURL,
+          activityChanged: { [weak self] message in self?.setUtilityActivity(message) }
+        )
+      )
       let phase3Executor = Phase3CommandExecutor(
         accessibility: self.accessibility,
         repository: self.usageRepository,
@@ -301,6 +355,7 @@ final class AppCoordinator: NSObject {
         executor: AICommandExecutor(
           service: self.aiService,
           repository: self.usageRepository,
+          accessibility: self.accessibility,
           selectionService: self.selectionService,
           pasteService: self.pasteService,
           targetApplication: { [weak self] in self?.phase3TargetApplication() },
@@ -361,6 +416,8 @@ final class AppCoordinator: NSObject {
     watcherDebounceTask?.cancel()
     hotKeyRegistrar.unregister()
     commandHotKeyCenter.unregisterAll()
+    doubleTapModifierMonitor.stop()
+    Task { await diagnosticCenter.record(category: "lifecycle", event: "application stopped") }
     clipboardMonitor.stop()
     for observer in workspaceObservers {
       NSWorkspace.shared.notificationCenter.removeObserver(observer)
@@ -753,10 +810,20 @@ final class AppCoordinator: NSObject {
       panelPresenter.hide(restoreTarget: !actionActivatesAnotherApp)
     }
 
-    Task { [weak self] in
+    let executionID = UUID()
+    if action.id == AIActionID.run {
+      activeAIExecutionTask?.cancel()
+      activeAIExecutionID = executionID
+      lastAIInvocation = (action, command)
+    }
+    let task = Task { [weak self] in
       guard let self else { return }
       defer {
         self.directInvocationTargetApplication = nil
+        if self.activeAIExecutionID == executionID {
+          self.activeAIExecutionID = nil
+          self.activeAIExecutionTask = nil
+        }
         if suspendsAutomaticDismiss {
           self.panelPresenter.resumeAutomaticDismiss()
         }
@@ -798,10 +865,26 @@ final class AppCoordinator: NSObject {
           if report.disposition == .dismiss {
             self.panelPresenter.hide()
           }
+        case .textualOutput(let output):
+          if !self.panel.isVisible {
+            self.panelPresenter.show(
+              size: self.preferences.panelSize.size,
+              captureTarget: false
+            )
+          }
+          self.launcherViewController.showAIResponse(
+            title: output.title,
+            metadata: "Local command output",
+            text: output.text,
+            isStreaming: false
+          )
         }
       } catch {
         self.present(error: error)
       }
+    }
+    if action.id == AIActionID.run {
+      activeAIExecutionTask = task
     }
   }
 
@@ -1024,6 +1107,23 @@ final class AppCoordinator: NSObject {
     settingsModel.onLaunchAtLoginChanged = { [weak self] enabled in
       self?.setLaunchAtLogin(enabled)
     }
+    settingsModel.onDoubleTapModifierChanged = { [weak self] modifier in
+      self?.configureDoubleTapModifier(modifier, requestPermission: modifier != .disabled)
+    }
+    settingsModel.onSpotlightSettingsOpened = {
+      guard let url = URL(
+        string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")
+      else { return }
+      NSWorkspace.shared.open(url)
+    }
+    settingsModel.onPerformanceHUDChanged = { [weak self] enabled in
+      guard let self else { return }
+      self.preferences.performanceHUDEnabled = enabled
+      self.updateDiagnosticModel()
+    }
+    settingsModel.onDiagnosticsExportRequested = { [weak self] in
+      self?.exportRedactedDiagnostics()
+    }
     settingsModel.onAppearanceChanged = { [weak self] configuration in
       guard let self else { return }
       self.preferences.appearance = configuration.appearance
@@ -1109,6 +1209,15 @@ final class AppCoordinator: NSObject {
     settingsModel.onSnippetDeleted = { [weak self] id in
       self?.deleteSnippet(id: id)
     }
+    settingsModel.onSnippetFolderCreated = { [weak self] name in
+      self?.createSnippetFolder(name: name)
+    }
+    settingsModel.onSnippetFolderChanged = { [weak self] folder in
+      self?.saveSnippetFolder(folder)
+    }
+    settingsModel.onSnippetFolderDeleted = { [weak self] id in
+      self?.deleteSnippetFolder(id: id)
+    }
     settingsModel.onPermissionSettingsOpened = { [weak self] kind in
       self?.openPermissionSettings(kind)
     }
@@ -1191,6 +1300,25 @@ final class AppCoordinator: NSObject {
     settingsModel.onAIPresetChanged = { [weak self] item in self?.saveAIPreset(item) }
     settingsModel.onAIPresetCreated = { [weak self] in self?.createAIPreset() }
     settingsModel.onAIPresetDeleted = { [weak self] id in self?.deleteAIPreset(id) }
+    settingsModel.onAIPresetsImported = { [weak self] in self?.importAIPresets() }
+    settingsModel.onAIPresetsExported = { [weak self] in self?.exportAIPresets() }
+    settingsModel.onAIWebSearchCredentialChanged = { [weak self] provider, value in
+      self?.saveAIWebSearchCredential(provider: provider, value: value)
+    }
+  }
+
+  private func saveAIWebSearchCredential(provider: String, value: String) {
+    Task { [weak self] in
+      guard let self else { return }
+      let secret: SecretID = provider == "brave"
+        ? "ai.web.brave.api-key" : "ai.web.tavily.api-key"
+      do {
+        try await self.aiCredentialVault.set(value, for: secret)
+        self.settingsModel.statusMessage = "\(provider.capitalized) search key saved in Keychain."
+      } catch {
+        self.settingsModel.statusMessage = error.localizedDescription
+      }
+    }
   }
 
   private func requestAccessibilityFromSettings() {
@@ -1202,6 +1330,44 @@ final class AppCoordinator: NSObject {
       if await self.permissionCenter.status(for: .eventPosting) != .authorized {
         self.openPermissionSettings(.eventPosting)
       }
+    }
+  }
+
+  private func configureDoubleTapModifier(
+    _ modifier: DoubleTapModifier,
+    requestPermission: Bool
+  ) {
+    doubleTapModifierMonitor.stop()
+    guard modifier != .disabled else {
+      preferences.doubleTapModifier = .disabled
+      settingsModel.doubleTapModifier = .disabled
+      return
+    }
+    Task { [weak self] in
+      guard let self else { return }
+      let status = requestPermission
+        ? await self.permissionCenter.request(.inputMonitoring)
+        : await self.permissionCenter.status(for: .inputMonitoring)
+      guard status == .authorized else {
+        self.preferences.doubleTapModifier = .disabled
+        self.settingsModel.doubleTapModifier = .disabled
+        self.settingsModel.statusMessage =
+          "Double-tap shortcuts need Input Monitoring. Grant access, then enable the shortcut again."
+        if requestPermission { self.openPermissionSettings(.inputMonitoring) }
+        return
+      }
+      let started = self.doubleTapModifierMonitor.start(modifier: modifier) { [weak self] in
+        Task { @MainActor in self?.toggleLauncher() }
+      }
+      guard started else {
+        self.preferences.doubleTapModifier = .disabled
+        self.settingsModel.doubleTapModifier = .disabled
+        self.settingsModel.statusMessage = "Hank could not start the double-tap event monitor."
+        return
+      }
+      self.preferences.doubleTapModifier = modifier
+      self.settingsModel.doubleTapModifier = modifier
+      self.settingsModel.statusMessage = nil
     }
   }
 
@@ -1344,7 +1510,12 @@ final class AppCoordinator: NSObject {
     var items: [AIProviderSettingsItem] = []
     for configuration in configurations {
       let hasKey = (try? await aiService.hasAPIKey(providerID: configuration.id)) ?? false
-      let models = (try? await usageRepository.cachedAIModels(providerID: configuration.id)) ?? []
+      let cachedModels =
+        (try? await usageRepository.cachedAIModels(providerID: configuration.id)) ?? []
+      let models = cachedModels.isEmpty
+        ? AIModelCatalog.models(providerID: configuration.id)
+        : cachedModels
+      let proxy = configuration.proxy
       items.append(
         AIProviderSettingsItem(
           id: configuration.id,
@@ -1356,7 +1527,19 @@ final class AppCoordinator: NSObject {
           hasStoredCredential: hasKey,
           models: models,
           status: existingStatus[configuration.id] ?? nil,
-          allowsInsecureHTTP: configuration.allowsInsecureHTTP
+          allowsInsecureHTTP: configuration.allowsInsecureHTTP,
+          apiStyle: configuration.apiStyle,
+          organizationID: configuration.organizationID ?? "",
+          projectID: configuration.projectID ?? "",
+          requestTimeoutSeconds: Int(configuration.requestTimeoutSeconds),
+          nonSecretHeadersText: Self.headerText(configuration.nonSecretHeaders),
+          secretHeadersText: configuration.secretHeaderNames.sorted().map { "\($0):" }
+            .joined(separator: "\n"),
+          proxyEnabled: proxy?.isEnabled ?? false,
+          proxyKind: proxy?.kind ?? .https,
+          proxyHost: proxy?.host ?? "",
+          proxyPort: proxy?.port ?? 0,
+          proxyUsername: proxy?.username ?? ""
         ))
     }
     settingsModel.aiProviders = items
@@ -1391,7 +1574,8 @@ final class AppCoordinator: NSObject {
         modelID: $0.modelID.rawValue,
         systemPrompt: $0.systemPrompt ?? "",
         temperature: $0.temperature ?? 0.7,
-        toolsEnabled: !$0.toolIDs.isEmpty
+        toolsEnabled: !$0.toolIDs.isEmpty,
+        defaultContextsText: $0.defaultContexts.map(\.rawValue).joined(separator: ", ")
       )
     }
   }
@@ -1405,6 +1589,29 @@ final class AppCoordinator: NSObject {
         }
         let previous = try await self.usageRepository.aiProviderConfigurations()
           .first(where: { $0.id == item.id })
+        let nonSecretHeaders = try Self.parseHeaders(item.nonSecretHeadersText)
+        let parsedSecretHeaders = try Self.parseHeaders(
+          item.secretHeadersText, allowsEmptyValues: true)
+        let secretHeaderNames = parsedSecretHeaders.keys.sorted()
+        let proxy: AIProxyConfiguration?
+        if item.proxyEnabled {
+          guard !item.proxyHost.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            (1...65_535).contains(item.proxyPort)
+          else {
+            throw AIProviderError.invalidConfiguration(
+              "Proxy host and a port from 1 through 65535 are required.")
+          }
+          proxy = AIProxyConfiguration(
+            isEnabled: true,
+            kind: item.proxyKind,
+            host: item.proxyHost.trimmingCharacters(in: .whitespacesAndNewlines),
+            port: item.proxyPort,
+            username: item.proxyUsername.trimmingCharacters(in: .whitespacesAndNewlines)
+              .nilIfEmpty
+          )
+        } else {
+          proxy = nil
+        }
         let configuration = AIProviderConfiguration(
           id: item.id,
           kind: item.kind,
@@ -1413,13 +1620,29 @@ final class AppCoordinator: NSObject {
           isEnabled: item.isEnabled,
           defaultModelID: item.defaultModelID.trimmingCharacters(in: .whitespacesAndNewlines)
             .nilIfEmpty.map(AIModelID.init(rawValue:)),
-          organizationID: previous?.organizationID,
-          projectID: previous?.projectID,
-          secretHeaderNames: previous?.secretHeaderNames ?? [],
-          requestTimeoutSeconds: previous?.requestTimeoutSeconds ?? 60,
-          allowsInsecureHTTP: item.allowsInsecureHTTP
+          organizationID: item.organizationID.trimmingCharacters(in: .whitespacesAndNewlines)
+            .nilIfEmpty,
+          projectID: item.projectID.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
+          secretHeaderNames: secretHeaderNames,
+          requestTimeoutSeconds: Double(min(600, max(5, item.requestTimeoutSeconds))),
+          allowsInsecureHTTP: item.allowsInsecureHTTP,
+          apiStyle: item.apiStyle,
+          nonSecretHeaders: nonSecretHeaders,
+          proxy: proxy
         )
         let provider = try AIProviderFactory.make(configuration: configuration)
+        for oldName in previous?.secretHeaderNames ?? [] where !secretHeaderNames.contains(oldName) {
+          try await self.aiService.setSecretHeader(nil, name: oldName, providerID: item.id)
+        }
+        for (name, value) in parsedSecretHeaders where !value.isEmpty {
+          try await self.aiService.setSecretHeader(value, name: name, providerID: item.id)
+        }
+        if !item.proxyPasswordInput.isEmpty {
+          try await self.aiService.setProxyPassword(
+            item.proxyPasswordInput, providerID: item.id)
+        } else if !item.proxyEnabled {
+          try await self.aiService.setProxyPassword(nil, providerID: item.id)
+        }
         try await self.usageRepository.saveAIProviderConfiguration(configuration)
         await self.aiService.register(provider, configuration: configuration)
         self.settingsModel.statusMessage = nil
@@ -1430,6 +1653,41 @@ final class AppCoordinator: NSObject {
         self.setAIProviderStatus(item.id, message: error.localizedDescription)
       }
     }
+  }
+
+  private static func headerText(_ headers: [String: String]) -> String {
+    headers.sorted { $0.key.localizedCaseInsensitiveCompare($1.key) == .orderedAscending }
+      .map { "\($0.key): \($0.value)" }
+      .joined(separator: "\n")
+  }
+
+  private static func parseHeaders(
+    _ source: String,
+    allowsEmptyValues: Bool = false
+  ) throws -> [String: String] {
+    var result: [String: String] = [:]
+    for (offset, rawLine) in source.split(separator: "\n", omittingEmptySubsequences: false)
+      .enumerated()
+    {
+      let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !line.isEmpty else { continue }
+      guard let separator = line.firstIndex(of: ":") else {
+        throw AIProviderError.invalidConfiguration(
+          "Header line \(offset + 1) must use `Name: value`.")
+      }
+      let name = line[..<separator].trimmingCharacters(in: .whitespacesAndNewlines)
+      let value = line[line.index(after: separator)...]
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !name.isEmpty, allowsEmptyValues || !value.isEmpty else {
+        throw AIProviderError.invalidConfiguration("Header line \(offset + 1) is incomplete.")
+      }
+      guard name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" }) else {
+        throw AIProviderError.invalidConfiguration(
+          "Header name `\(name)` contains unsupported characters.")
+      }
+      result[name] = value
+    }
+    return result
   }
 
   private func saveAICredential(_ value: String, providerID: AIProviderID) {
@@ -1627,7 +1885,16 @@ final class AppCoordinator: NSObject {
             systemPrompt: prompt.nilIfEmpty,
             temperature: min(max(item.temperature, 0), 2),
             toolIDs: item.toolsEnabled
-              ? ["search_files", "read_file", "search_clipboard"] : [],
+              ? [
+                "search_files", "read_file", "search_clipboard", "calendar_lookup",
+                "create_reminder", "web_search_brave", "web_search_tavily",
+              ] : [],
+            defaultContexts: item.defaultContextsText
+              .split(separator: ",")
+              .compactMap {
+                AIAttachmentKind(
+                  rawValue: $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased())
+              },
             createdAt: existing?.createdAt ?? Date(),
             updatedAt: Date()
           ))
@@ -1675,6 +1942,43 @@ final class AppCoordinator: NSObject {
       } catch {
         self.settingsModel.statusMessage = error.localizedDescription
       }
+    }
+  }
+
+  private func exportAIPresets() {
+    let panel = NSSavePanel()
+    panel.nameFieldStringValue = "Hank-AI-Presets.json"
+    panel.allowedContentTypes = [.json]
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        let presets = try await self.usageRepository.aiPresets()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try encoder.encode(presets).write(to: url, options: .atomic)
+        self.settingsModel.statusMessage = "AI presets exported."
+      } catch { self.settingsModel.statusMessage = error.localizedDescription }
+    }
+  }
+
+  private func importAIPresets() {
+    let panel = NSOpenPanel()
+    panel.allowedContentTypes = [.json]
+    panel.allowsMultipleSelection = false
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        let presets = try JSONDecoder().decode(
+          [StoredAIPreset].self, from: Data(contentsOf: url))
+        guard presets.count <= 500 else {
+          throw AIProviderError.invalidConfiguration("A preset import is limited to 500 entries.")
+        }
+        for preset in presets { try await self.usageRepository.saveAIPreset(preset) }
+        await self.reloadAISettings()
+        self.settingsModel.statusMessage = "Imported \(presets.count) AI presets."
+      } catch { self.settingsModel.statusMessage = error.localizedDescription }
     }
   }
 
@@ -1830,15 +2134,26 @@ final class AppCoordinator: NSObject {
 
   private func reloadSnippetSettings() async {
     guard let snippets = try? await usageRepository.snippets() else { return }
-    settingsModel.snippets = snippets.map {
-      SnippetSettingsItem(
-        id: $0.id,
-        name: $0.name,
-        keyword: $0.keyword,
-        body: $0.body,
-        isEnabled: $0.isEnabled
+    let folders = (try? await usageRepository.snippetFolders()) ?? []
+    settingsModel.snippetFolders = folders.map {
+      SnippetFolderSettingsItem(id: $0.id, name: $0.name)
+    }
+    var items: [SnippetSettingsItem] = []
+    for snippet in snippets {
+      let exclusions = (try? await usageRepository.snippetExclusions(snippetID: snippet.id)) ?? []
+      items.append(
+        SnippetSettingsItem(
+          id: snippet.id,
+          name: snippet.name,
+          keyword: snippet.keyword,
+          body: snippet.body,
+          isEnabled: snippet.isEnabled,
+          folderID: snippet.folderID ?? "",
+          excludedBundleIdentifiers: exclusions.sorted().joined(separator: ", ")
+        )
       )
     }
+    settingsModel.snippets = items
     await snippetExpansionController?.refreshSnippets()
   }
 
@@ -1857,7 +2172,7 @@ final class AppCoordinator: NSObject {
         let existing = try await self.usageRepository.snippets().first { $0.id == item.id }
         let snippet = Snippet(
           id: item.id,
-          folderID: existing?.folderID,
+          folderID: item.folderID.isEmpty ? nil : item.folderID,
           name: item.name.trimmingCharacters(in: .whitespacesAndNewlines),
           keyword: item.keyword.trimmingCharacters(in: .whitespacesAndNewlines),
           body: item.body,
@@ -1869,6 +2184,28 @@ final class AppCoordinator: NSObject {
           throw CommandExecutionError.actionFailed("Snippet name and keyword are required.")
         }
         try await self.usageRepository.saveSnippet(snippet)
+        let existingExclusions = try await self.usageRepository.snippetExclusions(
+          snippetID: snippet.id)
+        let desiredExclusions = Set(
+          item.excludedBundleIdentifiers
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        )
+        for bundleID in desiredExclusions.subtracting(existingExclusions) {
+          try await self.usageRepository.setSnippetExclusion(
+            snippetID: snippet.id,
+            bundleIdentifier: bundleID,
+            excluded: true
+          )
+        }
+        for bundleID in existingExclusions.subtracting(desiredExclusions) {
+          try await self.usageRepository.setSnippetExclusion(
+            snippetID: snippet.id,
+            bundleIdentifier: bundleID,
+            excluded: false
+          )
+        }
         self.settingsModel.statusMessage = nil
         await self.reloadSnippetSettings()
         await self.rebuildCommandSnapshot()
@@ -1890,6 +2227,50 @@ final class AppCoordinator: NSObject {
           body: "Your text here"
         )
         try await self.usageRepository.saveSnippet(snippet)
+        await self.reloadSnippetSettings()
+      } catch {
+        self.settingsModel.statusMessage = error.localizedDescription
+      }
+    }
+  }
+
+  private func createSnippetFolder(name: String) {
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        let order = try await self.usageRepository.snippetFolders().count
+        try await self.usageRepository.saveSnippetFolder(
+          SnippetFolder(name: name, sortOrder: order)
+        )
+        await self.reloadSnippetSettings()
+      } catch {
+        self.settingsModel.statusMessage = error.localizedDescription
+      }
+    }
+  }
+
+  private func saveSnippetFolder(_ item: SnippetFolderSettingsItem) {
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        let existing = try await self.usageRepository.snippetFolders()
+          .first(where: { $0.id == item.id })
+        try await self.usageRepository.saveSnippetFolder(
+          SnippetFolder(id: item.id, name: item.name, sortOrder: existing?.sortOrder ?? 0)
+        )
+        await self.reloadSnippetSettings()
+      } catch {
+        self.settingsModel.statusMessage = error.localizedDescription
+        await self.reloadSnippetSettings()
+      }
+    }
+  }
+
+  private func deleteSnippetFolder(id: String) {
+    Task { [weak self] in
+      guard let self else { return }
+      do {
+        try await self.usageRepository.deleteSnippetFolder(id: id)
         await self.reloadSnippetSettings()
       } catch {
         self.settingsModel.statusMessage = error.localizedDescription
@@ -2302,6 +2683,21 @@ final class AppCoordinator: NSObject {
         repository: usageRepository,
         toolRegistry: aiToolRegistry,
         toolAuthorizer: aiToolAuthorizer,
+        attachmentDirectory: paths.aiAttachmentsURL,
+        commandOutput: { [weak self] in
+          guard let self else { throw AIProviderError.unavailable("Hank is unavailable.") }
+          guard let command = await self.registry.candidates().map(\.command).first(where: {
+            $0.id == SmallUtilityKind.systemOverview.commandID
+          }), let action = command.primaryAction else {
+            throw AIProviderError.unavailable("No safe textual command output is available.")
+          }
+          let result = try await self.dispatcher.execute(
+            CommandInvocation(command: command, action: action, mode: .captureOnly))
+          guard case .textualOutput(let output) = result else {
+            throw AIProviderError.invalidResponse("The command returned no text output.")
+          }
+          return output
+        },
         selectedText: { [weak self, weak target] in
           guard let self else { throw AIProviderError.unavailable("Hank is unavailable.") }
           return try await self.selectionService.capture(from: target).text
@@ -2335,6 +2731,54 @@ final class AppCoordinator: NSObject {
     settingsModel.indexedApplicationCount = performanceMetrics.indexedApplicationCount
     settingsModel.lastHotKeyMilliseconds = performanceMetrics.lastHotKeyToFrameMilliseconds
     settingsModel.lastQueryMilliseconds = performanceMetrics.lastQueryMilliseconds
+    launcherViewController.setPerformanceHUD(
+      enabled: preferences.performanceHUDEnabled,
+      hotKeyMilliseconds: performanceMetrics.lastHotKeyToFrameMilliseconds,
+      queryMilliseconds: performanceMetrics.lastQueryMilliseconds
+    )
+  }
+
+  private func exportRedactedDiagnostics() {
+    let panel = NSSavePanel()
+    panel.title = "Export Redacted Hank Diagnostics"
+    panel.nameFieldStringValue = "Hank-Diagnostics.json"
+    panel.allowedContentTypes = [.json]
+    guard panel.runModal() == .OK, let url = panel.url else { return }
+
+    let home = FileManager.default.homeDirectoryForCurrentUser.path
+    let redactedPath: (String) -> String = { path in
+      path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
+    }
+    let snapshot = RedactedDiagnosticsSnapshot(
+      generatedAt: Date(),
+      hankVersion: settingsModel.version,
+      hankBuild: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
+      macOSVersion: ProcessInfo.processInfo.operatingSystemVersionString,
+      hardwareArchitecture: "arm64",
+      indexedApplicationCount: performanceMetrics.indexedApplicationCount,
+      lastHotKeyToFrameMilliseconds: performanceMetrics.lastHotKeyToFrameMilliseconds,
+      lastLocalQueryMilliseconds: performanceMetrics.lastQueryMilliseconds,
+      menuBarEnabled: preferences.menuBarEnabled,
+      launcherHotKeyAvailable: hotKeyAvailable,
+      clipboardCaptureEnabled: preferences.clipboardEnabled,
+      snippetExpansionEnabled: preferences.snippetExpansionEnabled,
+      fileSearchWholeDiskEnabled: preferences.fileSearchWholeDisk,
+      storageLocations: [
+        redactedPath(paths.applicationSupport.path),
+        redactedPath(paths.caches.path),
+        redactedPath(paths.logs.path),
+      ],
+      privacyNotice:
+        "No Keychain values, clipboard contents, selected text, AI prompts, or attachment bodies are included."
+    )
+    Task { [weak self] in
+      do {
+        try await self?.diagnosticCenter.export(snapshot, to: url)
+        await MainActor.run { self?.settingsModel.statusMessage = "Diagnostics exported." }
+      } catch {
+        await MainActor.run { self?.settingsModel.statusMessage = error.localizedDescription }
+      }
+    }
   }
 }
 

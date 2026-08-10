@@ -135,7 +135,10 @@ final class SnippetExpansionController {
         guard !exclusions.contains(bundleIdentifier) else { return }
       }
       let template = try SnippetTemplateParser.parse(snippet.body)
-      let arguments = collectArguments(template.requiresArguments)
+      let arguments = collectArguments(
+        template.requiresArguments,
+        defaults: template.argumentDefaults
+      )
       guard template.requiresArguments.isEmpty || arguments != nil else { return }
       let selection = template.requiresSelection ? try await selectedText(target) : nil
       let rendered = try await renderer.render(
@@ -164,7 +167,10 @@ final class SnippetExpansionController {
     }
   }
 
-  private func collectArguments(_ names: [String]) -> [String: String]? {
+  private func collectArguments(
+    _ names: [String],
+    defaults: [String: String]
+  ) -> [String: String]? {
     guard !names.isEmpty else { return [:] }
     let alert = NSAlert()
     alert.messageText = "Fill Snippet Arguments"
@@ -175,6 +181,7 @@ final class SnippetExpansionController {
     for name in names {
       let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
       field.placeholderString = name
+      field.stringValue = defaults[name] ?? ""
       fields[name] = field
       stack.addArrangedSubview(field)
     }

@@ -53,14 +53,26 @@ public actor AIService {
     if trimmed.isEmpty { try await vault.remove(id) } else { try await vault.set(trimmed, for: id) }
   }
 
+  public func setProxyPassword(_ value: String?, providerID: AIProviderID) async throws {
+    let id = Self.proxyPasswordID(providerID)
+    let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    if trimmed.isEmpty { try await vault.remove(id) } else { try await vault.set(trimmed, for: id) }
+  }
+
   public func validate(providerID: AIProviderID) async throws {
-    let (provider, configuration) = try registered(providerID)
-    try await provider.validate(credential: try await credential(for: configuration))
+    let (registeredProvider, configuration) = try registered(providerID)
+    let credential = try await credential(for: configuration)
+    let provider = try invocationProvider(
+      registered: registeredProvider, configuration: configuration, credential: credential)
+    try await provider.validate(credential: credential)
   }
 
   public func models(providerID: AIProviderID) async throws -> [AIModelDescriptor] {
-    let (provider, configuration) = try registered(providerID)
-    return try await provider.models(credential: try await credential(for: configuration))
+    let (registeredProvider, configuration) = try registered(providerID)
+    let credential = try await credential(for: configuration)
+    let provider = try invocationProvider(
+      registered: registeredProvider, configuration: configuration, credential: credential)
+    return try await provider.models(credential: credential)
   }
 
   public func availability(providerID: AIProviderID) async -> AIProviderAvailability {
@@ -74,8 +86,11 @@ public actor AIService {
     _ request: AIRequest,
     providerID: AIProviderID
   ) async throws -> AsyncThrowingStream<AIStreamEvent, any Error> {
-    let (provider, configuration) = try registered(providerID)
-    return await provider.stream(request, credential: try await credential(for: configuration))
+    let (registeredProvider, configuration) = try registered(providerID)
+    let credential = try await credential(for: configuration)
+    let provider = try invocationProvider(
+      registered: registeredProvider, configuration: configuration, credential: credential)
+    return await provider.stream(request, credential: credential)
   }
 
   private func credential(
@@ -88,7 +103,24 @@ public actor AIService {
         headers[name] = value
       }
     }
-    return AIProviderCredential(apiKey: apiKey, secretHeaders: headers)
+    let proxyPassword = try await vault.value(for: Self.proxyPasswordID(configuration.id))
+    return AIProviderCredential(
+      apiKey: apiKey,
+      secretHeaders: headers,
+      proxyPassword: proxyPassword
+    )
+  }
+
+  private func invocationProvider(
+    registered: any AIProvider,
+    configuration: AIProviderConfiguration,
+    credential: AIProviderCredential
+  ) throws -> any AIProvider {
+    guard configuration.proxy?.isEnabled == true else { return registered }
+    return try AIProviderFactory.make(
+      configuration: configuration,
+      proxyPassword: credential.proxyPassword
+    )
   }
 
   private func registered(
@@ -113,5 +145,9 @@ public actor AIService {
   ) -> SecretID {
     let normalized = name.lowercased().filter { $0.isLetter || $0.isNumber || $0 == "-" }
     return SecretID(rawValue: "provider.\(providerID.rawValue).header.\(normalized)")
+  }
+
+  private nonisolated static func proxyPasswordID(_ providerID: AIProviderID) -> SecretID {
+    SecretID(rawValue: "provider.\(providerID.rawValue).proxy-password")
   }
 }

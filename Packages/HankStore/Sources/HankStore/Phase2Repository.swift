@@ -138,10 +138,23 @@ public struct Snippet: Identifiable, Hashable, Codable, Sendable {
   }
 }
 
+public struct SnippetFolder: Identifiable, Hashable, Codable, Sendable {
+  public let id: String
+  public var name: String
+  public var sortOrder: Int
+
+  public init(id: String = UUID().uuidString, name: String, sortOrder: Int = 0) {
+    self.id = id
+    self.name = name
+    self.sortOrder = sortOrder
+  }
+}
+
 public enum HankStoreError: LocalizedError, Sendable {
   case duplicateAlias(String)
   case duplicateSnippetKeyword(String)
   case duplicateWindowLayoutName(String)
+  case duplicateSnippetFolderName(String)
 
   public var errorDescription: String? {
     switch self {
@@ -150,11 +163,50 @@ public enum HankStoreError: LocalizedError, Sendable {
       "The snippet keyword “\(keyword)” is already in use."
     case .duplicateWindowLayoutName(let name):
       "A window layout named “\(name)” already exists."
+    case .duplicateSnippetFolderName(let name):
+      "A snippet folder named “\(name)” already exists."
     }
   }
 }
 
 extension GRDBUsageRepository {
+  public func snippetFolders() async throws -> [SnippetFolder] {
+    try await database.read { db in
+      try Row.fetchAll(
+        db,
+        sql: "SELECT * FROM snippet_folders ORDER BY sort_order, name COLLATE NOCASE"
+      ).map { row in
+        SnippetFolder(id: row["id"], name: row["name"], sortOrder: row["sort_order"])
+      }
+    }
+  }
+
+  public func saveSnippetFolder(_ folder: SnippetFolder) async throws {
+    let name = folder.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty else { throw HankStoreError.duplicateSnippetFolderName(folder.name) }
+    try await database.write { db in
+      let duplicate = try Int.fetchOne(
+        db,
+        sql: "SELECT COUNT(*) FROM snippet_folders WHERE id <> ? AND name = ? COLLATE NOCASE",
+        arguments: [folder.id, name]
+      ) ?? 0
+      guard duplicate == 0 else { throw HankStoreError.duplicateSnippetFolderName(name) }
+      try db.execute(
+        sql: """
+          INSERT INTO snippet_folders(id, name, sort_order) VALUES (?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET name = excluded.name, sort_order = excluded.sort_order
+          """,
+        arguments: [folder.id, name, folder.sortOrder]
+      )
+    }
+  }
+
+  public func deleteSnippetFolder(id: String) async throws {
+    try await database.write { db in
+      try db.execute(sql: "DELETE FROM snippet_folders WHERE id = ?", arguments: [id])
+    }
+  }
+
   public func commandCustomizations() async throws -> [CommandID: CommandCustomization] {
     try await database.read { db in
       let rows = try Row.fetchAll(db, sql: "SELECT * FROM command_customizations")

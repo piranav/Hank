@@ -165,7 +165,7 @@ enum ProviderSupport {
     configuration: AIProviderConfiguration,
     credential: AIProviderCredential
   ) -> [String: String] {
-    var output: [String: String] = [:]
+    var output = configuration.nonSecretHeaders
     let allowed = Set(configuration.secretHeaderNames.map { $0.lowercased() })
     for (name, value) in credential.secretHeaders where allowed.contains(name.lowercased()) {
       output[name] = value
